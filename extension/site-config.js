@@ -5,8 +5,9 @@ window.PAT_SITE = {
   // The website's address. The extension's built-in tracker page links back here for Home, Guide and Contact.
   siteUrl: 'https://aldenooi.github.io/pokemon-auction-tracker/',
 
-  // Contact page email. Leave empty to show only the GitHub issues option.
-  contactEmail: '',
+  // Contact page email, and the text every email subject starts with.
+  contactEmail: 'ooizhenzhe@gmail.com',
+  contactSubjectPrefix: 'POKEMON AUCTION TRACKER TICKET INQUIRY',
 
   // Donate button. Paste the link to your page, e.g. 'https://ko-fi.com/yourname',
   // 'https://buymeacoffee.com/yourname' or 'https://www.paypal.com/donate/?hosted_button_id=XXXX'.

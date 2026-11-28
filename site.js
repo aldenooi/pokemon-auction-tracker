@@ -19,11 +19,16 @@
 
   // Contact email, written into the page by script rather than sitting in the HTML for scrapers.
   const email = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(cfg.contactEmail || '') ? cfg.contactEmail : '';
-  if (email) document.querySelectorAll('[data-contact-email]').forEach(card => {
-    card.querySelectorAll('[data-contact-link]').forEach(a => { a.href = 'mailto:' + email + '?subject=' + encodeURIComponent('Pokémon Auction Tracker'); });
-    card.querySelectorAll('[data-contact-text]').forEach(t => { t.textContent = email; });
-    card.hidden = false;
-  });
+  const prefix = cfg.contactSubjectPrefix || 'Pokémon Auction Tracker';
+  if (email) {
+    document.querySelectorAll('[data-contact-link]').forEach(a => {
+      const subject = prefix + ': ' + (a.dataset.topic || '');
+      a.href = 'mailto:' + email + '?subject=' + encodeURIComponent(subject);
+    });
+    document.querySelectorAll('[data-contact-text]').forEach(t => { t.textContent = email; });
+    document.querySelectorAll('[data-contact-prefix]').forEach(t => { t.textContent = prefix; });
+    document.querySelectorAll('[data-contact-email]').forEach(el => { el.hidden = false; });
+  }
 
   // Inside the extension, links to the website's other pages point at the live site.
   if (!onWeb && cfg.siteUrl) document.querySelectorAll('a[data-site-link]').forEach(a => {

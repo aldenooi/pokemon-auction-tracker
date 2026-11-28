@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Auction Tracker">
+<meta name="theme-color" content="#c8202f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap">
@@ -40,11 +43,12 @@
 <section>
   <div class="wrap narrow">
     <div class="cards">
-      <article class="card" data-contact-email hidden><div class="icon" aria-hidden="true">✉️</div><h3>Email</h3><p>The quickest way to reach me. I usually reply within a few days.</p><p><a class="btn primary small" data-contact-link>Send an email</a></p><p class="muted" style="font-size:.88rem" data-contact-text></p></article>
-      <article class="card"><div class="icon" aria-hidden="true">🐞</div><h3>Report a problem</h3><p>Found a bug or a post that was read wrong? Open an issue on GitHub. Paste the post text, but remove other people's names first.</p><p><a class="btn small" href="https://github.com/aldenooi/pokemon-auction-tracker/issues/new" target="_blank" rel="noopener">Open an issue</a></p></article>
+      <article class="card" data-contact-email hidden><div class="icon" aria-hidden="true">✉️</div><h3>Email a question</h3><p>Questions, feature ideas or anything else. I usually reply within a few days.</p><p><a class="btn primary small" data-contact-link data-topic="Question">Email me</a></p></article>
+      <article class="card" data-contact-email hidden><div class="icon" aria-hidden="true">🐞</div><h3>Report a problem</h3><p>Found a bug or a post that was read wrong? Email me the post text (remove other people's names first) and what went wrong.</p><p><a class="btn small" data-contact-link data-topic="Problem">Report a problem</a></p></article>
       <article class="card" data-donate-section hidden><div class="icon" aria-hidden="true">☕</div><h3>Support the project</h3><p>Leave a message with a donation on Ko-fi. Every coffee helps keep the tracker free.</p><p><a class="btn small donate" data-donate hidden target="_blank" rel="noopener"><span aria-hidden="true">♥</span> <span>Support</span></a></p></article>
     </div>
-    <div class="callout" style="margin-top:20px"><p>Before writing in, the <a href="guide.html#faq">guide's questions section</a> may already have the answer.</p></div>
+    <p class="muted" data-contact-email hidden style="margin:20px 0 0">Emails go to <span data-contact-text></span>. Please keep <strong data-contact-prefix></strong> at the start of the subject line so your message doesn't get missed.</p>
+    <div class="callout" style="margin-top:16px"><p>Before writing in, the <a href="guide.html#faq">guide's questions section</a> may already have the answer.</p></div>
   </div>
 </section>
 </main>

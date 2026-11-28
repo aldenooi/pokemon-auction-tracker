@@ -11,6 +11,9 @@
 <meta property="og:description" content="See which Facebook Pokémon card auctions are going for less than the card sells for on eBay.">
 <meta property="og:type" content="website">
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Auction Tracker">
+<meta name="theme-color" content="#c8202f">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -207,6 +210,8 @@ ol.sales li.dropped { text-decoration: line-through; }
 .site-foot a { color: var(--accent); }
 .site-foot p { margin: 0; }
 .example-tag { font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--warn); }
+/* iPhone Safari zooms the page into any text box smaller than 16px when it's tapped. */
+@media (pointer: coarse) { input, textarea, select { font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 <link rel="stylesheet" href="themes.css">
@@ -296,7 +301,7 @@ ol.sales li.dropped { text-decoration: line-through; }
       </div>
       <div class="preview">
         <div class="drop" id="drop" tabindex="0" role="button" aria-label="Add card photo">
-          <span id="dropText">Card photo: paste a screenshot (Ctrl/Cmd+V), drop an image, or tap to choose</span>
+          <span id="dropText">Card photo: paste a screenshot (Ctrl/Cmd+V), drop an image, or tap to choose a photo</span>
         </div>
         <input type="file" id="file" accept="image/*" hidden>
         <div class="fields">
@@ -329,7 +334,7 @@ ol.sales li.dropped { text-decoration: line-through; }
 
   <div class="notice" id="noExt" hidden>
     <strong>Free to use, no account needed.</strong> Paste a Facebook auction post above and it's tracked in this browser.
-    To track posts with one click and keep bids up to date by themselves, add the free <a href="guide.html#install">Chrome extension</a>, then refresh this page.
+    On a computer with Chrome, the free <a href="guide.html#install">Chrome extension</a> adds one-click tracking and keeps bids up to date by itself.
   </div>
   <section class="debug" id="debugBox" hidden aria-labelledby="debugTitle">
     <div class="toolbar">
