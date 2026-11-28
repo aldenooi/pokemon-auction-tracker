@@ -62,11 +62,22 @@ To update, pull the latest code, press the reload arrow on the extension in `chr
 
 Open `index.html` (or the live dashboard) and paste a post with its comments. It is parsed the same way and saved in that browser.
 
+## Running the public website
+
+The dashboard is a static site on GitHub Pages (Settings → Pages → deploy from the `main` branch, root folder). Anyone can use it without the extension by pasting posts; everything stays in their browser.
+
+The site can carry a donate button and Google AdSense ads. Both are set in [`site-config.js`](site-config.js) and stay hidden while their values are empty, and neither loads inside the extension's own dashboard page.
+
+- **Donate button:** create a page on Ko-fi, Buy Me a Coffee or PayPal and paste its `https://` link into `donateUrl`.
+- **Ads:** AdSense only approves sites on a domain you own, so point a custom domain at GitHub Pages first (Settings → Pages → Custom domain). Apply at adsense.google.com with that domain, then paste the publisher ID (`ca-pub-…`) into `adsenseClient` and two display ad unit IDs into `adSlots`. Add an `ads.txt` file at the site root with the line AdSense gives you. If the domain changes, add it to the `site-bridge.js` match in `extension/manifest.json` so the extension can still connect.
+- Open the site with `?ads=preview` to see where the ad slots sit.
+- [`privacy.html`](privacy.html) covers local storage, the outside services and advertising cookies, which AdSense requires.
+
 ## Development
 
 ```sh
 node test/check-posts.js   # parse every sample post and check it against test/expected.json
-./make-extension.sh        # copy the shared page files into extension/ after editing them
+./make-extension.sh        # copy the shared page files (and site-config.js, site.js, privacy.html) into extension/
 ```
 
 `build-artifact.py` builds a single-file copy of the dashboard.

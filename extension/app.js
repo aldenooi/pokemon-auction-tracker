@@ -4,7 +4,7 @@
   const chrome = window.patBridge || window.chrome;
   const P = window.AuctionParser;
   // Bump with every change to the website, so you can see which version you have open.
-  const SITE_VERSION = '0.33.1';
+  const SITE_VERSION = '0.34.0';
   const $ = id => document.getElementById(id);
   // The browser can keep an older copy of the page for a few minutes after an update, while this code is
   // always the newest: if the page is older than this code expects, load the page again fresh (once).
@@ -24,7 +24,9 @@
     ['WA', 'WA'],
     ['NZ', 'New Zealand'],
   ];
-  const EXAMPLE = `HUGE SAME DAY AUCTION! - ENDS 9:00pm TONIGHT QLD TIME 🔥
+  // The example always ends tomorrow, so a first-time visitor sees a live auction rather than an ended one.
+  const exampleDate = (() => { const d = new Date(Date.now() + 864e5); return [d.getDate(), d.getMonth() + 1].map(n => String(n).padStart(2, '0')).join('/') + '/' + d.getFullYear(); })();
+  const EXAMPLE = `HUGE AUCTION! - ENDS 9:00pm QLD TIME 🔥
 ⭐️ MINT CONDITION PSA 10 GENGAR !!!! ⭐️
 😮 NO RESERVE 😮
 📦 POSTAGE - $15 TRACKED POSTAGE
@@ -32,7 +34,7 @@
 ➡️ Minimum $1 increments up to $50
 ➡️ Minimum $5 increments after $50
 🕒 Auction ends:
-📅 26/10/2026
+📅 ${exampleDate}
 QLD - 9:00pm
 ⚠️ Anti-snipe rule in place:
 ⏱️ +5 mins within the last 5 mins
