@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Auction Tracker">
+<meta name="theme-color" content="#c8202f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap">
@@ -35,6 +38,7 @@
     <p class="lead">Start on the website straight away, or install the Chrome extension to track auctions with one click.</p>
     <ul class="toc">
       <li><a href="#website">Use the website</a></li>
+      <li><a href="#iphone">iPhone and iPad</a></li>
       <li><a href="#install">Install the extension</a></li>
       <li><a href="#track">Track auctions</a></li>
       <li><a href="#prices">Market prices</a></li>
@@ -57,9 +61,22 @@
   </div>
 </section>
 
+<section id="iphone">
+  <div class="wrap narrow">
+    <div class="section-head"><h2>On iPhone and iPad</h2><p class="muted" style="margin:0">The website works in Safari (and any other iPhone browser). The Chrome extension doesn't: Apple only allows extensions from the App Store, so on an iPhone you add auctions by pasting.</p></div>
+    <ol class="steps">
+      <li><h3>Copy the post</h3><p>In the Facebook app, press and hold the post's text and tap <strong>Copy</strong>. To get the bids too, open the post in Safari at facebook.com instead, press and hold, drag the handles to select the post and its comments, and tap <strong>Copy</strong>.</p></li>
+      <li><h3>Paste it into the tracker</h3><p>Open the <a href="app.html">tracker</a>, press and hold in the <strong>Add an auction</strong> box and tap <strong>Paste</strong>. If you only copied the post, type the current bid into <strong>Current bid</strong>.</p></li>
+      <li><h3>Add a photo (optional)</h3><p>Take a screenshot of the card, then tap the <strong>Card photo</strong> box and choose it from your photos. The tracker reads the card's name and number from it.</p></li>
+      <li><h3>Put it on your Home Screen</h3><p>In Safari, tap the Share button, then <strong>Add to Home Screen</strong>. The tracker opens like an app.</p></li>
+    </ol>
+    <div class="callout" style="margin-top:16px"><p>Auctions you add on your iPhone are saved on that iPhone only; they don't sync with your computer. Bids don't update by themselves on iPhone, so paste the post again to refresh the bid.</p></div>
+  </div>
+</section>
+
 <section id="install">
   <div class="wrap narrow">
-    <div class="section-head"><h2>Install the Chrome extension</h2><p class="muted" style="margin:0">For Chrome, Edge, Brave or another Chromium browser on a computer. It takes about two minutes.</p></div>
+    <div class="section-head"><h2>Install the Chrome extension</h2><p class="muted" style="margin:0">For Chrome, Edge, Brave or another Chromium browser on a computer (not Safari, and not phones). It takes about two minutes.</p></div>
     <ol class="steps">
       <li><h3>Download it</h3><p><a class="btn primary small" href="https://github.com/aldenooi/pokemon-auction-tracker/archive/refs/heads/main.zip">Download the extension (.zip)</a></p><p>This downloads the whole project from GitHub as a zip file.</p></li>
       <li><h3>Unzip it</h3><p>Open your Downloads folder and unzip <code>pokemon-auction-tracker-main.zip</code> (on Windows, right-click → <strong>Extract All</strong>; on a Mac, double-click it). Move the unzipped folder somewhere it can stay, such as Documents. Chrome loads the extension from this folder, so don't delete it.</p></li>
@@ -109,7 +126,7 @@
   <div class="wrap narrow">
     <div class="section-head"><h2>Questions</h2></div>
     <details class="faq"><summary>Is it free?</summary><p>Yes. There's no account and nothing to pay. If it saves you money, you can support the project with a donation.</p></details>
-    <details class="faq"><summary>Does it work on my phone?</summary><p>The website works on phones: copy an auction post from Facebook and paste it in. The extension needs Chrome (or another Chromium browser) on a computer.</p></details>
+    <details class="faq"><summary>Does it work on my phone?</summary><p>Yes. The website works on iPhone, iPad and Android: copy an auction post from Facebook and paste it in (see <a href="#iphone">iPhone and iPad</a>). The extension, with one-click tracking and automatic bid updates, needs Chrome or another Chromium browser on a computer.</p></details>
     <details class="faq"><summary>Is my data private?</summary><p>Everything is stored in your own browser. There is no server, and the tracker never posts or bids on Facebook for you. See the <a href="privacy.html">privacy page</a>.</p></details>
     <details class="faq"><summary>The tracker says the extension isn't connected</summary><p>Make sure the extension is turned on in <code>chrome://extensions</code>, press its reload arrow, then refresh the tracker page.</p></details>
     <details class="faq"><summary>A post was read wrong</summary><p>Fix the details on the card with <strong>Fix details</strong>. If it keeps happening with a certain style of post, <a href="contact.html">let me know</a> with an example.</p></details>
