@@ -64,14 +64,16 @@ Open `index.html` (or the live dashboard) and paste a post with its comments. It
 
 ## Running the public website
 
-The dashboard is a static site on GitHub Pages (Settings → Pages → deploy from the `main` branch, root folder). Anyone can use it without the extension by pasting posts; everything stays in their browser.
+The dashboard is a static site with no build step. Anyone can use it without the extension by pasting posts; everything stays in their browser.
+
+**Hosting on Vercel:** import this repo at vercel.com/new (Framework preset: Other, no build command, output directory `.`). `vercel.json` sets the headers and `.vercelignore` keeps the extension, tests and scripts out of the deployment. Every push to `main` redeploys. The extension connects to `https://pokemon-auction-tracker.vercel.app`; if Vercel gives the project another address, add it to the `site-bridge.js` match in `extension/manifest.json`. GitHub Pages (Settings → Pages → `main`, root) keeps working too.
 
 The site can carry a donate button and Google AdSense ads. Both are set in [`site-config.js`](site-config.js) and stay hidden while their values are empty, and neither loads inside the extension's own dashboard page.
 
-- **Donate button:** create a page on Ko-fi, Buy Me a Coffee or PayPal and paste its `https://` link into `donateUrl`.
-- **Ads:** AdSense only approves sites on a domain you own, so point a custom domain at GitHub Pages first (Settings → Pages → Custom domain). Apply at adsense.google.com with that domain, then paste the publisher ID (`ca-pub-…`) into `adsenseClient` and two display ad unit IDs into `adSlots`. Add an `ads.txt` file at the site root with the line AdSense gives you. If the domain changes, add it to the `site-bridge.js` match in `extension/manifest.json` so the extension can still connect.
+- **Donate button:** paste your Ko-fi (or Buy Me a Coffee / PayPal) `https://` link into `donateUrl`.
+- **Ads (later):** Vercel's free Hobby plan is for non-commercial use, so running ads there needs the Pro plan. AdSense also only approves a domain you own, so add a custom domain first. Then paste the publisher ID (`ca-pub-…`) into `adsenseClient` and two display ad unit IDs into `adSlots`, add an `ads.txt` at the site root with the line AdSense gives you, and add the domain to the `site-bridge.js` match in `extension/manifest.json`.
 - Open the site with `?ads=preview` to see where the ad slots sit.
-- [`privacy.html`](privacy.html) covers local storage, the outside services and advertising cookies, which AdSense requires.
+- [`privacy.html`](privacy.html) covers local storage, the outside services and advertising cookies.
 
 ## Development
 

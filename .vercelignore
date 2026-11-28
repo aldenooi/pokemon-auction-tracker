@@ -1,0 +1,7 @@
+# Only the website goes to Vercel; the extension, tests and build scripts stay in the repo.
+extension/
+test/
+sample.txt
+*.py
+*.sh
+*.zip
