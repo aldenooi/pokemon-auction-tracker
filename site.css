@@ -158,3 +158,4 @@ details.faq p { margin: 10px 0 0; color: var(--muted); }
 .lost-slab { width: 240px; transform: rotate(-4deg); }
 .lost-copy { display: grid; gap: 16px; justify-items: start; }
 @media (max-width: 640px) { .lost .wrap { grid-template-columns: minmax(0, 1fr); } .lost-slab { justify-self: center; } }
+.btn-note { font: 600 .7rem var(--body); letter-spacing: .06em; text-transform: uppercase; padding: 2px 6px; border-radius: 999px; background: var(--slab); color: var(--muted); }

@@ -1,13 +1,15 @@
 /* Theme picker shared by every page (website, tracker and the extension's dashboard).
    Loaded in <head>, after the stylesheets, so the saved theme is applied before the page paints.
-   The choice is kept in localStorage under "pat-theme"; "auto" (or nothing saved) follows the device. */
+   The choice is kept in localStorage under "pat-theme". With nothing saved the site uses DEFAULT (Ember);
+   "auto" follows the device's light or dark setting. */
 (function () {
   const KEY = 'pat-theme';
+  const DEFAULT = 'ember';
   const THEMES = [
     { id: 'auto', name: 'Auto', note: 'Light or dark, following your device' },
     { id: 'light', name: 'Classic', note: 'Bright and clean' },
     { id: 'dark', name: 'Midnight', note: 'Easy on the eyes at night' },
-    { id: 'ember', name: 'Ember', note: 'Warm reds and toasted orange' },
+    { id: 'ember', name: 'Ember', note: 'Warm reds and toasted orange (default)' },
     { id: 'tide', name: 'Tide', note: 'Deep-sea blues' },
     { id: 'grove', name: 'Grove', note: 'Fresh leafy greens' },
     { id: 'volt', name: 'Volt', note: 'Charcoal with a jolt of yellow' },
@@ -26,7 +28,7 @@
   const root = document.documentElement;
 
   function read() {
-    try { const v = localStorage.getItem(KEY); return ids.includes(v) ? v : 'auto'; } catch (e) { return 'auto'; }
+    try { const v = localStorage.getItem(KEY); return ids.includes(v) ? v : DEFAULT; } catch (e) { return DEFAULT; }
   }
   function loadFont(id) {
     const fam = FONTS[id];
@@ -44,7 +46,7 @@
     if (c) meta.content = c;
   }
   function apply(id, save) {
-    if (!ids.includes(id)) id = 'auto';
+    if (!ids.includes(id)) id = DEFAULT;
     if (id === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', id);
     loadFont(id);
     if (save) { try { localStorage.setItem(KEY, id); } catch (e) {} }
