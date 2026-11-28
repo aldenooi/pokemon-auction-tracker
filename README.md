@@ -71,7 +71,7 @@ The dashboard is a static site with no build step. Anyone can use it without the
 
 The site can carry a donate button and Google AdSense ads. Both are set in [`site-config.js`](site-config.js) and stay hidden while their values are empty, and neither loads inside the extension's own dashboard page.
 
-- **Contact email:** set `contactEmail` and the contact page shows an email button; otherwise it offers GitHub issues only.
+- **Contact email:** `contactEmail` and `contactSubjectPrefix` drive the contact page's email buttons; every subject starts with the prefix.
 - **Donate button:** paste your Ko-fi (or Buy Me a Coffee / PayPal) `https://` link into `donateUrl`.
 - **Ads (later):** Vercel's free Hobby plan is for non-commercial use, so running ads there needs the Pro plan. AdSense also only approves a domain you own, so add a custom domain first. Then paste the publisher ID (`ca-pub-…`) into `adsenseClient` and two display ad unit IDs into `adSlots`, add an `ads.txt` at the site root with the line AdSense gives you, and add the domain to the `site-bridge.js` match in `extension/manifest.json`.
 - Open the site with `?ads=preview` to see where the ad slots sit.
