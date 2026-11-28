@@ -1,33 +1,72 @@
 # Pokémon Auction Tracker
 
-Tracks Pokémon auctions from Facebook groups and compares each live bid with what the card last sold for on eBay.
+A Chrome extension and web dashboard that tracks Pokémon card auctions run in Facebook groups and compares each live bid with what the same card recently sold for on eBay, so you can see at a glance which auctions are under market value.
 
-## Chrome extension (automatic)
-The `extension/` folder is a Chrome extension. On your auction group in Facebook, each auction post gets a **+ Track this auction** button. For the posts you track it:
-- reads the card, grade, every photo in the post, seller, reserve, postage, end time (in the post's time zone) and anti-snipe rule
-- takes the highest dollar comment as the current bid and ignores "F" follows
-- "Get eBay average" opens eBay AU sold listings for the card; the extension reads that page and saves the average of the last 10 sales (dropping the highest and lowest), then shows whether the bid is under, near or over market
-- updates bids in the background (more often near the end), when you open the tracker, and when you press **↻ Update bids** on the post or **Update all** in the tracker. It never opens tabs; it only opens a post's "See more" and comments right after you press Track or Update.
-- if a post has no buttons, right-click it and choose **Track this auction**
+**Live dashboard:** https://crystack100.github.io/pokemon-auction-tracker/
 
-### Install
-1. On GitHub press **Code → Download ZIP** and unzip it (or `git clone` the repo).
-2. Go to `chrome://extensions`, turn on **Developer mode** (top right) and click **Load unpacked**.
-3. Pick the `extension` folder inside it. Pin Pokémon Auction Tracker from the puzzle-piece menu.
-4. Open your Facebook auction group and press **+ Track this auction** on the posts you want. Click the Pokémon Auction Tracker icon to see them.
+## The problem
 
-Everything stays in your browser.
+Australian Pokémon collectors run thousands of auctions inside Facebook groups. Every post is free-form text full of emoji, time zones, reserve rules and anti-snipe clauses, and the bids live in the comments. Working out whether a bid is a good deal means reading the post, finding the exact card printing, and checking recent eBay sales by hand. This project automates all of that.
 
-### The tracker website
-The tracker page is hosted at https://crystack100.github.io/pokemon-auction-tracker/ (GitHub Pages, from `main`). Clicking the extension's icon opens it. The page reads your saved auctions from the extension through `extension/site-bridge.js`, and re-reads every post with the newest `parser.js`, so changes to the page or the reading rules go live as soon as they're pushed. Only changes inside `extension/` need the steps below.
+## Features
 
-### Updating the extension
-Replace the folder's files with the new ones (or `git pull`), then press the ↻ reload arrow on the extension in `chrome://extensions` and refresh Facebook. The tracker shows its version at the top, so you can check the new one is running.
+- **One-click tracking on Facebook.** A content script adds a **+ Track this auction** button to each auction post (or a right-click menu item), and can pick up posts from a Saved folder automatically.
+- **Free-form post parser.** `parser.js` extracts the card name, set, card number, grade (PSA / CGC / BGS), reserve, postage, seller, end time in the post's own time zone (QLD, NSW, VIC, SA, WA…) and anti-snipe rule from messy, emoji-heavy text. Multi-card, tag-team and whole-lot posts are split and priced card by card.
+- **Live bid tracking.** Takes the highest dollar comment as the current bid, ignores "F" follow comments and other posts' comments, and refreshes in the background more often as the auction nears its end. It also shows when you are the top bidder or have won.
+- **Card identification from the photo.** Reads the printed name and card number off auction photos with in-browser OCR (Tesseract.js, WebAssembly), can use eBay's image search API, and matches the result against the Pokémon TCG API with TCGdex as a fallback to find the exact printing.
+- **Market price comparison.** Opens eBay AU sold listings and reads them through a content script, averaging the last 10 sales with the highest and lowest dropped. PriceCharting is available as a second price source, per card.
+- **Deal dashboard.** Sort by best deal, ending soonest or recently added; an "Under market" view lists live auctions below their eBay average.
+- **Private by design.** No backend and no account. Everything is stored in the browser's extension storage, and any API keys you add stay there.
 
-## Web page (paste-in)
-`index.html` works without the extension: paste a post with its comments and it reads the same details. Auctions are saved in that browser.
+## Tech
+
+- JavaScript (ES2020+), HTML and CSS with no framework and no build step
+- Chrome Extension Manifest V3: service worker, content scripts, `chrome.storage`, alarms, context menus
+- Tesseract.js (WebAssembly OCR) for reading card photos in the browser
+- eBay Browse API (image search, OAuth client credentials), Pokémon TCG API, TCGdex
+- GitHub Pages hosts the dashboard; a small bridge script lets the page read the extension's saved auctions, so parser and UI updates go live on push
+- Node.js regression tests over real-world sample posts
+
+## Architecture
+
+```
+Facebook group ──content.js / fbjson.js──▶ background.js (service worker, storage, alarms)
+                                                 │
+eBay AU sold page ──ebay.js──────────────────────┤
+PriceCharting ──pc-content.js────────────────────┤
+                                                 ▼
+             Dashboard (index.html + app.js + parser.js + photo-id.js)
+             hosted on GitHub Pages, connected through site-bridge.js
+```
+
+| File | Role |
+| --- | --- |
+| `parser.js` | Turns a post and its comments into structured auction data |
+| `app.js`, `index.html` | The tracker dashboard |
+| `photo-id.js` | OCR and card-database lookup from auction photos |
+| `extension/content.js`, `extension/fbjson.js` | Read Facebook posts, photos and comments |
+| `extension/background.js` | Service worker: storage, background bid updates, eBay lookups |
+| `extension/ebay.js` | Reads eBay sold listings and computes the trimmed average |
+| `test/` | Sample posts with expected results |
+
+## Install the extension
+
+1. Clone the repo, or press **Code → Download ZIP** and unzip it.
+2. Open `chrome://extensions`, turn on **Developer mode** and click **Load unpacked**.
+3. Choose the `extension` folder. Pin Pokémon Auction Tracker from the puzzle-piece menu.
+4. Open a Facebook auction group and press **+ Track this auction** on any post. Click the extension icon to open the dashboard.
+
+To update, pull the latest code, press the reload arrow on the extension in `chrome://extensions`, and refresh Facebook.
+
+### Without the extension
+
+Open `index.html` (or the live dashboard) and paste a post with its comments. It is parsed the same way and saved in that browser.
 
 ## Development
-- `parser.js` reads a post; `app.js` is the tracker page; `extension/ebay.js` reads eBay's sold listings.
-- After editing `index.html`, `app.js` or `parser.js`, run `./make-extension.sh` to copy them into `extension/`.
-- `build-artifact.py` makes a single-file copy for publishing as a Claude artifact.
+
+```sh
+node test/check-posts.js   # parse every sample post and check it against test/expected.json
+./make-extension.sh        # copy the shared page files into extension/ after editing them
+```
+
+`build-artifact.py` builds a single-file copy of the dashboard.
