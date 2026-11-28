@@ -1,5 +1,6 @@
 // The tracker page lives on the website, so it updates without reinstalling the extension.
-const TRACKER_URL = 'https://crystack100.github.io/pokemon-auction-tracker/';
+const SITE_URL = 'https://crystack100.github.io/pokemon-auction-tracker/';
+const TRACKER_URL = SITE_URL + 'app.html';
 /* Background worker: saves the auctions you track, looks up eBay sold prices, and updates
    a tracked post when you ask it to. Nothing runs on a timer. */
 importScripts('parser.js', 'ebay.js', 'fbjson.js');

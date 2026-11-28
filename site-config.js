@@ -2,6 +2,12 @@
    Everything here is public (it ships to every visitor), so only put IDs here, never passwords or keys.
    Leave a value empty and that part stays hidden, so the site works fine before the accounts exist. */
 window.PAT_SITE = {
+  // The website's address. The extension's built-in tracker page links back here for Home, Guide and Contact.
+  siteUrl: 'https://crystack100.github.io/pokemon-auction-tracker/',
+
+  // Contact page email. Leave empty to show only the GitHub issues option.
+  contactEmail: '',
+
   // Donate button. Paste the link to your page, e.g. 'https://ko-fi.com/yourname',
   // 'https://buymeacoffee.com/yourname' or 'https://www.paypal.com/donate/?hosted_button_id=XXXX'.
   donateUrl: 'https://ko-fi.com/aldenooi',

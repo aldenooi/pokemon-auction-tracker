@@ -195,6 +195,10 @@ ol.sales li.dropped { text-decoration: line-through; }
 .update-row { display: block; width: calc(100% - 32px); margin: 4px 16px 10px; padding: 8px; font-weight: 700; }
 .status { font-size: .8rem; color: var(--muted); }
 .donate { border-color: var(--label); color: var(--label); }
+.app-nav { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .9rem; font-weight: 600; margin-bottom: -10px; padding-right: 230px; }
+.app-nav a { color: var(--muted); text-decoration: none; }
+.app-nav a:hover { color: var(--accent); }
+@media (max-width: 640px) { .app-nav { padding-right: 0; margin-top: 22px; } }
 .donate:hover { background: var(--label); color: var(--label-ink); }
 .ad-slot { min-height: 90px; display: grid; place-items: center; overflow: hidden; }
 .ad-slot.ad-preview { border: 2px dashed var(--line); border-radius: 10px; color: var(--muted); font-size: .85rem; }
@@ -210,6 +214,11 @@ ol.sales li.dropped { text-decoration: line-through; }
 <body>
 <div class="ver" id="verBadge">Site v—</div>
 <div class="wrap">
+  <nav class="app-nav" aria-label="Site">
+    <a href="index.html" data-site-link>← Home</a>
+    <a href="guide.html" data-site-link>Guide</a>
+    <a href="contact.html" data-site-link>Contact</a>
+  </nav>
   <header>
     <div>
       <h1><img class="logo" src="assets/logo.svg" alt="" width="40" height="40">Pokémon Auction <span>Tracker</span></h1>
@@ -318,7 +327,7 @@ ol.sales li.dropped { text-decoration: line-through; }
 
   <div class="notice" id="noExt" hidden>
     <strong>Free to use, no account needed.</strong> Paste a Facebook auction post above and it's tracked in this browser.
-    To track posts with one click and keep bids up to date by themselves, add the free <a href="https://github.com/crystack100/pokemon-auction-tracker#install-the-extension" target="_blank" rel="noopener">Chrome extension</a>, then refresh this page.
+    To track posts with one click and keep bids up to date by themselves, add the free <a href="guide.html#install">Chrome extension</a>, then refresh this page.
   </div>
   <section class="debug" id="debugBox" hidden aria-labelledby="debugTitle">
     <div class="toolbar">
@@ -384,9 +393,11 @@ ol.sales li.dropped { text-decoration: line-through; }
   <aside class="ad-slot" data-slot="bottom" aria-label="Advertisement" hidden></aside>
   <footer class="site-foot">
     <nav aria-label="Site">
+      <a href="index.html" data-site-link>Home</a>
+      <a href="guide.html" data-site-link>Guide</a>
+      <a href="contact.html" data-site-link>Contact</a>
+      <a href="privacy.html" data-site-link>Privacy</a>
       <a href="https://github.com/crystack100/pokemon-auction-tracker" target="_blank" rel="noopener">Source code</a>
-      <a href="https://github.com/crystack100/pokemon-auction-tracker#install-the-extension" target="_blank" rel="noopener">Chrome extension</a>
-      <a href="privacy.html">Privacy</a>
       <a data-donate hidden target="_blank" rel="noopener"><span data-donate-label>Support this project</span></a>
     </nav>
     <p>Auctions you add stay in your own browser. Market prices are estimates from recent eBay sales; always check before you bid.</p>

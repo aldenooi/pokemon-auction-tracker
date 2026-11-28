@@ -1,7 +1,7 @@
 """Builds a single-file copy of the site (scripts inlined, no html/head/body tags) for publishing as a Claude artifact."""
 import pathlib, sys
 root = pathlib.Path(__file__).parent
-html = (root / 'index.html').read_text()
+html = (root / 'app.html').read_text()
 page = html.split('<!--PAGE-->', 1)[1].split('</body>', 1)[0]
 page = page.replace('<!--/HEAD-->\n</head>\n<body>\n', '')
 for name in ('parser.js', 'app.js'):

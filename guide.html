@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="site.css">
+<title>Guide · Pokémon Auction Tracker</title>
+<meta name="description" content="How to install the Pokémon Auction Tracker Chrome extension and track Facebook card auctions against eBay prices.">
+<meta property="og:title" content="Guide · Pokémon Auction Tracker">
+<meta property="og:description" content="How to install the Pokémon Auction Tracker Chrome extension and track Facebook card auctions against eBay prices.">
+<meta property="og:type" content="website">
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="index.html"><img src="assets/logo.svg" alt="" width="32" height="32">Auction <span>Tracker</span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="index.html">Home</a>
+      <a href="app.html">Tracker</a>
+      <a href="guide.html" aria-current="page">Guide</a>
+      <a href="contact.html">Contact</a>
+      <a class="btn small donate" data-donate hidden target="_blank" rel="noopener"><span aria-hidden="true">♥</span> <span>Support</span></a>
+    </nav>
+  </div>
+</header>
+<main>
+<div class="page-head">
+  <div class="wrap narrow">
+    <p class="eyebrow">Guide</p>
+    <h1>How to use the tracker</h1>
+    <p class="lead">Start on the website straight away, or install the Chrome extension to track auctions with one click.</p>
+    <ul class="toc">
+      <li><a href="#website">Use the website</a></li>
+      <li><a href="#install">Install the extension</a></li>
+      <li><a href="#track">Track auctions</a></li>
+      <li><a href="#prices">Market prices</a></li>
+      <li><a href="#update">Update the extension</a></li>
+      <li><a href="#faq">Questions</a></li>
+    </ul>
+  </div>
+</div>
+
+<section id="website">
+  <div class="wrap narrow">
+    <div class="section-head"><h2>Use the website (any device)</h2><p class="muted" style="margin:0">Nothing to install. Works on phones too.</p></div>
+    <ol class="steps">
+      <li><h3>Open the tracker</h3><p>Go to the <a href="app.html">tracker page</a>. The first time, an example post is filled in so you can see how it works.</p></li>
+      <li><h3>Copy a Facebook auction</h3><p>On Facebook, open the auction post and its comments. Select all of the post text and comments, and copy it.</p></li>
+      <li><h3>Paste and check</h3><p>Paste it into <strong>Add an auction</strong>. The fields on the right fill in by themselves. Fix anything that was read wrong, and add a card photo if you like (paste a screenshot, or drop an image).</p></li>
+      <li><h3>Add to tracker</h3><p>Press <strong>Add to tracker</strong>. Paste the post again later to update the bid.</p></li>
+    </ol>
+    <div class="callout" style="margin-top:16px"><p>Auctions you add are saved in that browser only. They won't appear on another device, and clearing your browser data removes them.</p></div>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap narrow">
+    <div class="section-head"><h2>Install the Chrome extension</h2><p class="muted" style="margin:0">For Chrome, Edge, Brave or another Chromium browser on a computer. It takes about two minutes.</p></div>
+    <ol class="steps">
+      <li><h3>Download it</h3><p><a class="btn primary small" href="https://github.com/crystack100/pokemon-auction-tracker/archive/refs/heads/main.zip">Download the extension (.zip)</a></p><p>This downloads the whole project from GitHub as a zip file.</p></li>
+      <li><h3>Unzip it</h3><p>Open your Downloads folder and unzip <code>pokemon-auction-tracker-main.zip</code> (on Windows, right-click → <strong>Extract All</strong>; on a Mac, double-click it). Move the unzipped folder somewhere it can stay, such as Documents. Chrome loads the extension from this folder, so don't delete it.</p></li>
+      <li><h3>Turn on Developer mode</h3><p>Type <code>chrome://extensions</code> in the address bar and press Enter. Switch on <strong>Developer mode</strong> in the top-right corner.</p></li>
+      <li><h3>Load the extension</h3><p>Click <strong>Load unpacked</strong>, open the unzipped folder, select the <code>extension</code> folder inside it and click <strong>Select</strong>. Pokémon Auction Tracker appears in your list of extensions.</p></li>
+      <li><h3>Pin it</h3><p>Click the puzzle-piece icon next to the address bar and pin Pokémon Auction Tracker. Clicking its icon opens your tracker.</p></li>
+    </ol>
+    <div class="callout" style="margin-top:16px"><p>Chrome may show a "Disable developer mode extensions" notice when it starts. That's normal for extensions installed this way; click the X to keep it.</p></div>
+  </div>
+</section>
+
+<section id="track">
+  <div class="wrap narrow">
+    <div class="section-head"><h2>Track auctions with the extension</h2></div>
+    <ol class="steps">
+      <li><h3>Open your auction group</h3><p>Go to a Pokémon auction group on Facebook. If Facebook was already open, refresh the page first.</p></li>
+      <li><h3>Press + Track this auction</h3><p>A <strong>+ Track this auction</strong> button appears on auction posts. You can also right-click a post and choose <strong>Track this auction</strong>.</p></li>
+      <li><h3>Watch the bids</h3><p>Open the tracker from the extension icon. Bids update in the background while Chrome is open, more often as each auction nears its end.</p></li>
+      <li><h3>Tell it who you are (optional)</h3><p>Add your Facebook name under <strong>Your Facebook name</strong> and the tracker shows when you're the top bidder or have won.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section id="prices">
+  <div class="wrap narrow">
+    <div class="section-head"><h2>Market prices</h2></div>
+    <div class="prose">
+      <p>Each card shows its <strong>market value</strong>: the average of its last ten eBay AU sold listings, with the highest and lowest dropped so one odd sale doesn't skew it. With the extension, press <strong>Find all market prices</strong> to look them all up at once. On the website, press <strong>eBay AU sold</strong> on a card, check the sales yourself, and type the price into <strong>eBay last sold</strong>.</p>
+      <p>Switch a card to <strong>PriceCharting</strong> if you prefer that price. Choose <strong>Under market</strong> under Show to list only the live auctions below their market value, biggest bargains first.</p>
+      <p>Prices are estimates. Always check the listing, grade and condition before you bid.</p>
+    </div>
+  </div>
+</section>
+
+<section id="update">
+  <div class="wrap narrow">
+    <div class="section-head"><h2>Update the extension</h2></div>
+    <ol class="steps">
+      <li><h3>Download the new version</h3><p>Download the <a href="https://github.com/crystack100/pokemon-auction-tracker/archive/refs/heads/main.zip">latest zip</a> and unzip it over your old folder, replacing the files.</p></li>
+      <li><h3>Reload it</h3><p>Open <code>chrome://extensions</code> and press the reload arrow ↻ on Pokémon Auction Tracker, then refresh Facebook.</p></li>
+    </ol>
+    <p class="muted" style="margin-top:12px">The tracker page itself lives on this website, so most improvements reach you without updating the extension.</p>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap narrow">
+    <div class="section-head"><h2>Questions</h2></div>
+    <details class="faq"><summary>Is it free?</summary><p>Yes. There's no account and nothing to pay. If it saves you money, you can support the project with a donation.</p></details>
+    <details class="faq"><summary>Does it work on my phone?</summary><p>The website works on phones: copy an auction post from Facebook and paste it in. The extension needs Chrome (or another Chromium browser) on a computer.</p></details>
+    <details class="faq"><summary>Is my data private?</summary><p>Everything is stored in your own browser. There is no server, and the tracker never posts or bids on Facebook for you. See the <a href="privacy.html">privacy page</a>.</p></details>
+    <details class="faq"><summary>The tracker says the extension isn't connected</summary><p>Make sure the extension is turned on in <code>chrome://extensions</code>, press its reload arrow, then refresh the tracker page.</p></details>
+    <details class="faq"><summary>A post was read wrong</summary><p>Fix the details on the card with <strong>Fix details</strong>. If it keeps happening with a certain style of post, <a href="contact.html">let me know</a> with an example.</p></details>
+  </div>
+</section>
+</main>
+<footer class="site-foot">
+  <div class="wrap">
+    <nav aria-label="Footer">
+      <a href="index.html">Home</a>
+      <a href="app.html">Tracker</a>
+      <a href="guide.html">Guide</a>
+      <a href="contact.html">Contact</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="https://github.com/crystack100/pokemon-auction-tracker" target="_blank" rel="noopener">Source code</a>
+      <a data-donate hidden target="_blank" rel="noopener"><span data-donate-label>Support this project</span></a>
+    </nav>
+    <p>Free to use. Auctions you add stay in your own browser. Market prices are estimates from recent eBay sales; always check before you bid.</p>
+    <p>Not affiliated with or endorsed by Nintendo, The Pokémon Company, Meta or eBay. Pokémon is a trademark of its respective owners.</p>
+  </div>
+</footer>
+<script src="site-config.js"></script>
+<script src="site.js"></script>
+</body>
+</html>

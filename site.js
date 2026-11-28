@@ -15,6 +15,22 @@
     a.hidden = false;
   });
 
+  if (donateUrl) document.querySelectorAll('[data-donate-section]').forEach(el => { el.hidden = false; });
+
+  // Contact email, written into the page by script rather than sitting in the HTML for scrapers.
+  const email = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(cfg.contactEmail || '') ? cfg.contactEmail : '';
+  if (email) document.querySelectorAll('[data-contact-email]').forEach(card => {
+    card.querySelectorAll('[data-contact-link]').forEach(a => { a.href = 'mailto:' + email + '?subject=' + encodeURIComponent('Pokémon Auction Tracker'); });
+    card.querySelectorAll('[data-contact-text]').forEach(t => { t.textContent = email; });
+    card.hidden = false;
+  });
+
+  // Inside the extension, links to the website's other pages point at the live site.
+  if (!onWeb && cfg.siteUrl) document.querySelectorAll('a[data-site-link]').forEach(a => {
+    a.href = new URL(a.getAttribute('href'), cfg.siteUrl).href;
+    a.target = '_blank';
+  });
+
   if (!onWeb) return;
   const client = /^ca-pub-\d{10,20}$/.test(cfg.adsenseClient || '') ? cfg.adsenseClient : '';
   const slots = cfg.adSlots || {};
