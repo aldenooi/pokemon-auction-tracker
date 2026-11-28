@@ -6,6 +6,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!--PAGE-->
 <title>Pokémon Auction Tracker</title>
+<meta name="description" content="Free tool for Australian Pokémon card collectors: paste a Facebook group auction post and compare the live bid with recent eBay AU sold prices.">
+<meta property="og:title" content="Pokémon Auction Tracker">
+<meta property="og:description" content="See which Facebook Pokémon card auctions are going for less than the card sells for on eBay.">
+<meta property="og:type" content="website">
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -190,6 +194,14 @@ ol.sales li.dropped { text-decoration: line-through; }
 .under-item .thumb img { cursor: zoom-in; }
 .update-row { display: block; width: calc(100% - 32px); margin: 4px 16px 10px; padding: 8px; font-weight: 700; }
 .status { font-size: .8rem; color: var(--muted); }
+.donate { border-color: var(--label); color: var(--label); }
+.donate:hover { background: var(--label); color: var(--label-ink); }
+.ad-slot { min-height: 90px; display: grid; place-items: center; overflow: hidden; }
+.ad-slot.ad-preview { border: 2px dashed var(--line); border-radius: 10px; color: var(--muted); font-size: .85rem; }
+.site-foot { border-top: 1px solid var(--line); padding-top: 16px; color: var(--muted); font-size: .82rem; display: grid; gap: 8px; }
+.site-foot nav { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.site-foot a { color: var(--accent); }
+.site-foot p { margin: 0; }
 .example-tag { font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--warn); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
@@ -207,10 +219,12 @@ ol.sales li.dropped { text-decoration: line-through; }
       <button type="button" id="benchToggle" hidden>Add one by hand</button>
       <button type="button" id="meToggle" hidden>Your Facebook name</button>
       <button type="button" id="imgSearchToggle" hidden>eBay image search</button>
+      <a class="btn donate" data-donate hidden target="_blank" rel="noopener"><span aria-hidden="true">♥</span> <span data-donate-label>Support this project</span></a>
       <span class="status" id="storeStatus">Saved on this device</span>
       <span class="status" id="savedStatus"></span>
     </div>
   </header>
+  <aside class="ad-slot" data-slot="top" aria-label="Advertisement" hidden></aside>
 
   <section class="watch" id="meBox" hidden aria-labelledby="meTitle">
     <div class="watch-text">
@@ -303,9 +317,8 @@ ol.sales li.dropped { text-decoration: line-through; }
   </section>
 
   <div class="notice" id="noExt" hidden>
-    <strong>The extension isn't connected.</strong> This page shows your tracked auctions once Pokémon Auction Tracker version 0.15.0 or newer is running in Chrome.
-    Unzip the latest version over your extension folder, press ↻ on it in chrome://extensions, then refresh this page.
-    Until then you can still paste a post below.
+    <strong>Free to use, no account needed.</strong> Paste a Facebook auction post above and it's tracked in this browser.
+    To track posts with one click and keep bids up to date by themselves, add the free <a href="https://github.com/crystack100/pokemon-auction-tracker#install-the-extension" target="_blank" rel="noopener">Chrome extension</a>, then refresh this page.
   </div>
   <section class="debug" id="debugBox" hidden aria-labelledby="debugTitle">
     <div class="toolbar">
@@ -368,6 +381,17 @@ ol.sales li.dropped { text-decoration: line-through; }
     </div>
     <div class="grid" id="grid"></div>
   </section>
+  <aside class="ad-slot" data-slot="bottom" aria-label="Advertisement" hidden></aside>
+  <footer class="site-foot">
+    <nav aria-label="Site">
+      <a href="https://github.com/crystack100/pokemon-auction-tracker" target="_blank" rel="noopener">Source code</a>
+      <a href="https://github.com/crystack100/pokemon-auction-tracker#install-the-extension" target="_blank" rel="noopener">Chrome extension</a>
+      <a href="privacy.html">Privacy</a>
+      <a data-donate hidden target="_blank" rel="noopener"><span data-donate-label>Support this project</span></a>
+    </nav>
+    <p>Auctions you add stay in your own browser. Market prices are estimates from recent eBay sales; always check before you bid.</p>
+    <p>Not affiliated with or endorsed by Nintendo, The Pokémon Company, Meta or eBay. Pokémon is a trademark of its respective owners.</p>
+  </footer>
 </div>
 <div class="toast" id="toast" role="status" hidden></div>
 <div class="lightbox" id="lightbox" hidden role="dialog" aria-label="Photos">
@@ -376,6 +400,8 @@ ol.sales li.dropped { text-decoration: line-through; }
   <button type="button" class="lb-nav" id="lbNext" aria-label="Next photo">›</button>
   <span class="lb-count"><span id="lbCount"></span> <button type="button" class="lb-remove" id="lbRemove" hidden>✕ Not this post</button> <a class="lb-remove" id="lbLens" target="_blank" rel="noopener" style="text-decoration:none">🔍 Search this photo</a><br><small id="lbNote"></small></span>
 </div>
+<script src="site-config.js"></script>
+<script src="site.js"></script>
 <script src="bridge.js"></script>
 </body>
 </html>

@@ -62,11 +62,24 @@ To update, pull the latest code, press the reload arrow on the extension in `chr
 
 Open `index.html` (or the live dashboard) and paste a post with its comments. It is parsed the same way and saved in that browser.
 
+## Running the public website
+
+The dashboard is a static site with no build step. Anyone can use it without the extension by pasting posts; everything stays in their browser.
+
+**Hosting on Vercel:** import this repo at vercel.com/new (Framework preset: Other, no build command, output directory `.`). `vercel.json` sets the headers and `.vercelignore` keeps the extension, tests and scripts out of the deployment. Every push to `main` redeploys. The extension connects to `https://pokemon-auction-tracker.vercel.app`; if Vercel gives the project another address, add it to the `site-bridge.js` match in `extension/manifest.json`. GitHub Pages (Settings → Pages → `main`, root) keeps working too.
+
+The site can carry a donate button and Google AdSense ads. Both are set in [`site-config.js`](site-config.js) and stay hidden while their values are empty, and neither loads inside the extension's own dashboard page.
+
+- **Donate button:** paste your Ko-fi (or Buy Me a Coffee / PayPal) `https://` link into `donateUrl`.
+- **Ads (later):** Vercel's free Hobby plan is for non-commercial use, so running ads there needs the Pro plan. AdSense also only approves a domain you own, so add a custom domain first. Then paste the publisher ID (`ca-pub-…`) into `adsenseClient` and two display ad unit IDs into `adSlots`, add an `ads.txt` at the site root with the line AdSense gives you, and add the domain to the `site-bridge.js` match in `extension/manifest.json`.
+- Open the site with `?ads=preview` to see where the ad slots sit.
+- [`privacy.html`](privacy.html) covers local storage, the outside services and advertising cookies.
+
 ## Development
 
 ```sh
 node test/check-posts.js   # parse every sample post and check it against test/expected.json
-./make-extension.sh        # copy the shared page files into extension/ after editing them
+./make-extension.sh        # copy the shared page files (and site-config.js, site.js, privacy.html) into extension/
 ```
 
 `build-artifact.py` builds a single-file copy of the dashboard.
