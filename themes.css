@@ -25,7 +25,7 @@
 /* Ember: warm cream paper, ember-red label, glowing top edge. */
 :root[data-theme="ember"], [data-theme="ember"] {
   --bg: #fbf2ea; --surface: #fffaf5; --ink: #2b1610; --muted: #7a5244; --line: #efd5c6; --slab: #f7e3d4;
-  --label: #d23c16; --label-ink: #ffffff; --accent: #b93c0a; --accent-ink: #ffffff;
+  --label: #c4350f; --label-ink: #ffffff; --accent: #b93c0a; --accent-ink: #ffffff;
   --good: #1d7a3f; --good-bg: #dff1e2; --warn: #8f5a00; --warn-bg: #fbeacb; --bad: #b3261e; --bad-bg: #fbe1df;
   --bg-art: radial-gradient(120% 60% at 50% -10%, rgba(255, 138, 61, .28), transparent 60%);
   color-scheme: light;
@@ -72,7 +72,7 @@
 /* Frost: icy white and glacier blue, very round, friendly rounded type. */
 :root[data-theme="frost"], [data-theme="frost"] {
   --bg: #edf5fb; --surface: #ffffff; --ink: #0f2639; --muted: #567086; --line: #cfe1ee; --slab: #e3f0f9;
-  --label: #2b7cc0; --label-ink: #ffffff; --accent: #1b67ab; --accent-ink: #ffffff;
+  --label: #2471b0; --label-ink: #ffffff; --accent: #1b67ab; --accent-ink: #ffffff;
   --good: #0f7a50; --good-bg: #d7f2e6; --warn: #8a5a00; --warn-bg: #f7ecc9; --bad: #b3261e; --bad-bg: #fbe1df;
   --bg-art: linear-gradient(180deg, #ffffff 0, rgba(255, 255, 255, 0) 420px);
   --display: "Fredoka", "Figtree", system-ui, sans-serif;
@@ -136,6 +136,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 :root[data-theme="pocket"] .brand { font-size: 1.05rem; }
 
 :root[data-theme="haunt"] :is(.btn.primary, button.primary) { box-shadow: 0 0 0 1px rgba(195, 166, 255, .4), 0 8px 24px -10px rgba(195, 166, 255, .7); }
+:root[data-theme="haunt"] .eyebrow { color: var(--accent); }
 :root[data-theme="haunt"] h1 em { color: var(--accent); text-shadow: 0 0 24px rgba(195, 166, 255, .55); }
 
 /* Holo foil: label strips, primary buttons and the step numbers. */
