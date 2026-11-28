@@ -2,27 +2,42 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Privacy · Pokémon Auction Tracker</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
-<style>
-:root { --bg: #eef1f6; --surface: #fff; --ink: #141a2b; --muted: #5b647a; --line: #d6dbe6; --accent: #2446c7; color-scheme: light; }
-@media (prefers-color-scheme: dark) { :root { --bg: #0e1220; --surface: #171c2e; --ink: #e8ecf6; --muted: #98a1b8; --line: #2a314a; --accent: #8aa4ff; color-scheme: dark; } }
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
-main { max-width: 720px; margin: 0 auto; padding: 32px 16px 64px; }
-h1 { font-size: 1.8rem; line-height: 1.2; margin: 0 0 4px; }
-h2 { font-size: 1.15rem; margin: 28px 0 6px; }
-p, li { color: var(--ink); }
-.muted { color: var(--muted); }
-a { color: var(--accent); }
-</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="site.css">
+<title>Privacy · Pokémon Auction Tracker</title>
+<meta name="description" content="How Pokémon Auction Tracker handles your data: everything stays in your browser.">
+<meta property="og:title" content="Privacy · Pokémon Auction Tracker">
+<meta property="og:description" content="How Pokémon Auction Tracker handles your data: everything stays in your browser.">
+<meta property="og:type" content="website">
 </head>
 <body>
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="index.html"><img src="assets/logo.svg" alt="" width="32" height="32">Auction <span>Tracker</span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="index.html">Home</a>
+      <a href="app.html">Tracker</a>
+      <a href="guide.html">Guide</a>
+      <a href="contact.html">Contact</a>
+      <a class="btn small donate" data-donate hidden target="_blank" rel="noopener"><span aria-hidden="true">♥</span> <span>Support</span></a>
+    </nav>
+  </div>
+</header>
 <main>
-  <p><a href="./">← Back to the tracker</a></p>
-  <h1>Privacy</h1>
-  <p class="muted">Last updated 28 November 2026</p>
+<div class="page-head">
+  <div class="wrap narrow">
+    <p class="eyebrow">Privacy</p>
+    <h1>Privacy</h1>
+    <p class="muted" style="margin:0">Last updated 28 November 2026</p>
+  </div>
+</div>
+<section style="padding-top:16px">
+  <div class="wrap narrow prose">
+  
 
   <h2>What this site stores</h2>
   <p>Pokémon Auction Tracker has no accounts and no server of its own. Auction posts you paste, the cards you track and any settings you change are saved only in your own browser (local storage, or the Chrome extension's storage if you use it). They are never sent to us. Clearing your browser data removes them.</p>
@@ -40,7 +55,26 @@ a { color: var(--accent); }
   <p>The site is hosted on Vercel (with a copy on GitHub Pages). Hosts may log visitors' IP addresses for security and reliability. See <a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noopener">Vercel's privacy policy</a> and <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">GitHub's privacy statement</a>.</p>
 
   <h2>Contact</h2>
-  <p>Questions or requests: open an issue on the <a href="https://github.com/crystack100/pokemon-auction-tracker/issues" target="_blank" rel="noopener">project's GitHub page</a>.</p>
+  <p>Questions or requests: open an issue on the <a href="https://github.com/aldenooi/pokemon-auction-tracker/issues" target="_blank" rel="noopener">project's GitHub page</a>.</p>
+  </div>
+</section>
 </main>
+<footer class="site-foot">
+  <div class="wrap">
+    <nav aria-label="Footer">
+      <a href="index.html">Home</a>
+      <a href="app.html">Tracker</a>
+      <a href="guide.html">Guide</a>
+      <a href="contact.html">Contact</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="https://github.com/aldenooi/pokemon-auction-tracker" target="_blank" rel="noopener">Source code</a>
+      <a data-donate hidden target="_blank" rel="noopener"><span data-donate-label>Support this project</span></a>
+    </nav>
+    <p>Free to use. Auctions you add stay in your own browser. Market prices are estimates from recent eBay sales; always check before you bid.</p>
+    <p>Not affiliated with or endorsed by Nintendo, The Pokémon Company, Meta or eBay. Pokémon is a trademark of its respective owners.</p>
+  </div>
+</footer>
+<script src="site-config.js"></script>
+<script src="site.js"></script>
 </body>
 </html>

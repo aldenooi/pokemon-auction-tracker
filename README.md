@@ -2,7 +2,7 @@
 
 A Chrome extension and web dashboard that tracks Pokémon card auctions run in Facebook groups and compares each live bid with what the same card recently sold for on eBay, so you can see at a glance which auctions are under market value.
 
-**Live dashboard:** https://crystack100.github.io/pokemon-auction-tracker/
+**Live dashboard:** https://aldenooi.github.io/pokemon-auction-tracker/
 
 ## The problem
 
@@ -35,14 +35,15 @@ Facebook group ──content.js / fbjson.js──▶ background.js (service work
 eBay AU sold page ──ebay.js──────────────────────┤
 PriceCharting ──pc-content.js────────────────────┤
                                                  ▼
-             Dashboard (index.html + app.js + parser.js + photo-id.js)
+             Dashboard (app.html + app.js + parser.js + photo-id.js)
              hosted on GitHub Pages, connected through site-bridge.js
 ```
 
 | File | Role |
 | --- | --- |
 | `parser.js` | Turns a post and its comments into structured auction data |
-| `app.js`, `index.html` | The tracker dashboard |
+| `app.js`, `app.html` | The tracker dashboard |
+| `index.html`, `guide.html`, `contact.html`, `privacy.html`, `site.css` | Website pages: home, how-to guide, contact, privacy |
 | `photo-id.js` | OCR and card-database lookup from auction photos |
 | `extension/content.js`, `extension/fbjson.js` | Read Facebook posts, photos and comments |
 | `extension/background.js` | Service worker: storage, background bid updates, eBay lookups |
@@ -60,7 +61,7 @@ To update, pull the latest code, press the reload arrow on the extension in `chr
 
 ### Without the extension
 
-Open `index.html` (or the live dashboard) and paste a post with its comments. It is parsed the same way and saved in that browser.
+Open `app.html` (or the live tracker) and paste a post with its comments. It is parsed the same way and saved in that browser.
 
 ## Running the public website
 
@@ -70,6 +71,7 @@ The dashboard is a static site with no build step. Anyone can use it without the
 
 The site can carry a donate button and Google AdSense ads. Both are set in [`site-config.js`](site-config.js) and stay hidden while their values are empty, and neither loads inside the extension's own dashboard page.
 
+- **Contact email:** set `contactEmail` and the contact page shows an email button; otherwise it offers GitHub issues only.
 - **Donate button:** paste your Ko-fi (or Buy Me a Coffee / PayPal) `https://` link into `donateUrl`.
 - **Ads (later):** Vercel's free Hobby plan is for non-commercial use, so running ads there needs the Pro plan. AdSense also only approves a domain you own, so add a custom domain first. Then paste the publisher ID (`ca-pub-…`) into `adsenseClient` and two display ad unit IDs into `adSlots`, add an `ads.txt` at the site root with the line AdSense gives you, and add the domain to the `site-bridge.js` match in `extension/manifest.json`.
 - Open the site with `?ads=preview` to see where the ad slots sit.
