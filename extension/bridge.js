@@ -6,6 +6,8 @@
   const add = src => new Promise(res => { const s = document.createElement('script'); s.src = src + '?v=' + Date.now(); s.onload = s.onerror = res; document.body.append(s); });
   const load = () => add('parser.js').then(() => add('photo-id.js')).then(() => add('app.js'));
   if (window.chrome && chrome.storage && chrome.storage.local && chrome.runtime && chrome.runtime.id) return load();
+  // Safari (including every iPhone browser) and Firefox can't run this Chrome extension, so don't wait for it.
+  if (!window.chrome) { document.documentElement.dataset.noExtension = '1'; return load(); }
   let n = 0;
   const pending = new Map();
   const changeFns = [];

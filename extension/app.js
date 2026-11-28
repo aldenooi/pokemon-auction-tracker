@@ -26,6 +26,8 @@
   ];
   // The example always ends tomorrow, so a first-time visitor sees a live auction rather than an ended one.
   const exampleDate = (() => { const d = new Date(Date.now() + 864e5); return [d.getDate(), d.getMonth() + 1].map(n => String(n).padStart(2, '0')).join('/') + '/' + d.getFullYear(); })();
+  const dropHint = matchMedia('(pointer: coarse)').matches ? 'Card photo: tap to choose a photo or screenshot' : 'Card photo: paste a screenshot (Ctrl/Cmd+V), drop an image, or tap to choose';
+  { const dt = document.getElementById('dropText'); if (dt) dt.textContent = dropHint; }
   const EXAMPLE = `HUGE AUCTION! - ENDS 9:00pm QLD TIME 🔥
 ⭐️ MINT CONDITION PSA 10 GENGAR !!!! ⭐️
 😮 NO RESERVE 😮
@@ -361,7 +363,7 @@ function countdownText(iso) {
 
   function setPendingImage(dataUrl) {
     pendingImage = dataUrl;
-    $('drop').innerHTML = dataUrl ? `<img src="${dataUrl}" alt="Card photo"><span>Tap to change</span>` : `<span id="dropText">Card photo: paste a screenshot (Ctrl/Cmd+V), drop an image, or tap to choose</span>`;
+    $('drop').innerHTML = dataUrl ? `<img src="${dataUrl}" alt="Card photo"><span>Tap to change</span>` : `<span id="dropText">${dropHint}</span>`;
   }
 
   function resetBench() {
