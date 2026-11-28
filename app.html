@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="pat-page" content="10">
+<meta name="pat-page" content="11">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!--PAGE-->
 <title>Pokémon Auction Tracker</title>
@@ -103,6 +103,12 @@ label { font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transfo
 .photo img { width: 100%; height: 100%; object-fit: cover; }
 .photo { position: relative; }
 .notice { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 12px 16px; margin: 0 0 16px; line-height: 1.5; }
+.sync-note { display: grid; }
+.sync-note.stale { border-color: #d97706; background: color-mix(in srgb, #d97706 12%, var(--surface)); }
+.pair { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-top: 12px; width: 100%; }
+.pair .qr { background: #fff; padding: 8px; border-radius: 8px; width: 196px; height: 196px; flex: none; }
+.pair .qr svg { width: 100%; height: 100%; display: block; }
+.pair > div:last-child { flex: 1 1 240px; min-width: 0; }
 .ver { position: fixed; top: 8px; right: 12px; z-index: 20; font-size: .75rem; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; }
 .photo .count { position: absolute; bottom: 4px; left: 4px; background: rgba(0,0,0,.65); color: #fff; font-size: .65rem; padding: 1px 5px; border-radius: 4px; }
 .gallery { display: flex; flex-direction: column; gap: 4px; width: 110px; max-width: 100%; }
@@ -241,6 +247,10 @@ ol.sales li.dropped { text-decoration: line-through; }
   </header>
   <aside class="ad-slot" data-slot="top" aria-label="Advertisement" hidden></aside>
 
+  <div class="notice sync-note" id="syncNote" hidden>
+    <span id="syncText"></span>
+    <span class="row" style="margin-top:8px"><button type="button" id="syncRefresh">Refresh</button><button type="button" id="syncOff">Disconnect this phone</button></span>
+  </div>
   <section class="watch" id="meBox" hidden aria-labelledby="meTitle">
     <div class="watch-text">
       <strong id="meTitle">Your Facebook name</strong>
@@ -250,6 +260,25 @@ ol.sales li.dropped { text-decoration: line-through; }
       <input id="meName" autocomplete="off" aria-label="Your Facebook name" style="width:min(240px,100%)">
       <button type="submit" class="primary">Save</button>
     </form>
+  </section>
+
+  <section class="watch" id="phoneBox" hidden aria-labelledby="phoneTitle">
+    <div class="watch-text">
+      <strong id="phoneTitle">See these auctions on your phone</strong>
+      <span class="hint">While Chrome is open on this computer, it keeps checking bids and sends them to your phone about once a minute. Posts you share on your phone get tracked here too. Everything is locked on this computer before it's sent, and only your phone has the key.</span>
+      <span class="hint" id="phoneStatus" aria-live="polite"></span>
+    </div>
+    <div class="row">
+      <button type="button" class="primary" id="phoneConnect">Connect a phone</button>
+      <button type="button" id="phoneOff" hidden>Stop sending to phone</button>
+    </div>
+    <div class="pair" id="phonePair" hidden>
+      <div class="qr" id="phoneQr"></div>
+      <div>
+        <p class="hint">Scan this with your phone's camera and open the link. Or copy the link and open it on your phone. Anyone with this link can see your tracked auctions, so only open it on your own phone.</p>
+        <div class="row"><input id="phoneLink" readonly aria-label="Phone link" style="width:min(320px,100%)"><button type="button" id="phoneCopy">Copy link</button></div>
+      </div>
+    </div>
   </section>
 
   <section class="watch" id="imgSearchBox" hidden aria-labelledby="imgSearchTitle">
