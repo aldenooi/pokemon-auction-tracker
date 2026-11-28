@@ -11,6 +11,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="themes.css">
+<script src="theme.js"></script>
 <title>Pokémon Auction Tracker</title>
 <meta name="description" content="Free tool for Australian Pokémon card collectors: track Facebook group auctions and see which bids are under recent eBay sold prices.">
 <meta property="og:title" content="Pokémon Auction Tracker">
@@ -39,11 +41,23 @@
       <p class="lead">Pokémon Auction Tracker reads Facebook group auction posts, keeps an eye on the bids, and puts each one next to what the same card recently sold for on eBay. You see at a glance which auctions are going under market value.</p>
       <div class="cta-row">
         <a class="btn primary" href="app.html">Open the tracker</a>
-        <a class="btn" href="guide.html#install">Get the Chrome extension</a>
+        <a class="btn" href="guide.html#install">Get the Chrome extension <span class="btn-note">laptop</span></a>
       </div>
-      <p class="muted" style="margin:0;font-size:.9rem">No account, no sign-up. Your auctions stay in your own browser.</p>
+      <p class="muted" style="margin:0;font-size:.9rem">No account, no sign-up. Works on phones by pasting posts; the Chrome extension is for laptops and desktops.</p>
     </div>
-    <div class="hero-shot"><img src="assets/screenshot.png" alt="The tracker showing a PSA 10 Gengar auction with its current bid, eBay market value and time left" width="784" height="478"></div>
+    <div class="hero-mock" role="img" aria-label="Two tracked auctions: a PSA 10 Gengar at $500, $150 under its eBay market value, and a CGC 9.5 Charizard ex at $145, $65 under market">
+      <div class="mock-slab mock-back" aria-hidden="true">
+        <div class="mock-label"><span>Charizard ex</span><span>CGC 9.5</span></div>
+        <div class="mock-window"><div class="mock-photo"></div><div class="mock-price"><small>Current bid</small><strong>$145</strong><em class="mock-pill">Under market by $65</em></div></div>
+        <div class="mock-foot"><span class="mock-count">1d 3h 0m</span><span class="mock-bar"><i style="width:69%"></i><b></b></span></div>
+      </div>
+      <div class="mock-slab mock-front" aria-hidden="true">
+        <div class="mock-label"><span>Gengar</span><span>PSA 10</span></div>
+        <div class="mock-window"><div class="mock-photo"></div><div class="mock-price"><small>Current bid</small><strong>$500</strong><em class="mock-pill">Under market by $150</em></div></div>
+        <dl class="mock-dl"><dt>Market value</dt><dd>$650</dd><dt>Bids</dt><dd>7</dd></dl>
+        <div class="mock-foot"><span class="mock-count soon">0h 42m</span><span class="mock-bar"><i style="width:77%"></i><b></b></span></div>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -54,10 +68,10 @@
       <h2>Everything you check by hand, done for you</h2>
     </div>
     <div class="cards">
-      <article class="card"><div class="icon" aria-hidden="true">📝</div><h3>Reads messy posts</h3><p>Card name, set, grade (PSA, CGC, BGS), reserve, postage, seller, end time in the post's own time zone and anti-snipe rules, straight from the emoji-filled text.</p></article>
-      <article class="card"><div class="icon" aria-hidden="true">📈</div><h3>Tracks the bids</h3><p>Picks the highest dollar comment as the current bid, ignores "F" follow comments, and with the extension keeps checking more often as the auction nears its end.</p></article>
-      <article class="card"><div class="icon" aria-hidden="true">💰</div><h3>Compares with eBay</h3><p>Averages the last ten eBay AU sales of the same card with the highest and lowest dropped, or uses PriceCharting if you prefer.</p></article>
-      <article class="card"><div class="icon" aria-hidden="true">🔍</div><h3>Knows the card from its photo</h3><p>Reads the name and card number off the auction photo in your browser, then finds the exact printing in the Pokémon card databases.</p></article>
+      <article class="card"><div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg></div><h3>Reads messy posts</h3><p>Card name, set, grade (PSA, CGC, BGS), reserve, postage, seller, end time in the post's own time zone and anti-snipe rules, straight from the emoji-filled text.</p></article>
+      <article class="card"><div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></div><h3>Tracks the bids</h3><p>Picks the highest dollar comment as the current bid, ignores "F" follow comments, and with the extension on your computer keeps checking more often as the auction nears its end.</p></article>
+      <article class="card"><div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12h7M14 12h7"/><path d="M6 8l-3 4 3 4M18 8l3 4-3 4"/><circle cx="12" cy="12" r="2"/></svg></div><h3>Compares with eBay</h3><p>Averages the last ten eBay AU sales of the same card with the highest and lowest dropped, or uses PriceCharting if you prefer.</p></article>
+      <article class="card"><div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="12" height="16" rx="2"/><circle cx="15" cy="15" r="4"/><path d="M18 18l3 3"/></svg></div><h3>Knows the card from its photo</h3><p>Reads the name and card number off the auction photo in your browser, then finds the exact printing in the Pokémon card databases.</p></article>
     </div>
   </div>
 </section>
@@ -82,12 +96,64 @@
     <div class="band">
       <div>
         <h2>Two ways to use it</h2>
-        <p>On any device, paste posts into the website. On a computer with Chrome, add the free extension for one-click tracking and automatic bid updates.</p>
+        <p><strong>On your phone</strong> (iPhone or Android), copy an auction post from Facebook and paste it into the website. <strong>On a laptop or desktop</strong> with Chrome, add the free extension for one-click tracking and automatic bid updates. The extension doesn't run on phones.</p>
       </div>
       <div class="cta-row">
         <a class="btn primary" href="app.html">Open the tracker</a>
-        <a class="btn" href="guide.html#install">Install the extension</a>
+        <a class="btn" href="guide.html#install">Install on your computer</a>
       </div>
+    </div>
+  </div>
+</section>
+
+<section id="themes">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">Make it yours</p>
+      <h2>Pick a look</h2>
+      <p class="lead">Ten themes for the website and the tracker. Ember is the default. Tap one to try it; your choice is remembered on this device. Change it any time with the <strong>Theme</strong> button at the top.</p>
+    </div>
+    <div class="looks" data-theme-gallery>
+      <button type="button" class="look" data-theme="light" data-theme-choice="light" aria-pressed="false">
+        <span class="look-slab" aria-hidden="true"><span class="look-label"><span>Sample card</span><span>PSA 10</span></span><span class="look-body"><span class="look-bid">$145</span><span class="look-pill">Under by $65</span></span></span>
+        <span class="look-name"><strong>Classic</strong><span>Bright and clean</span></span>
+      </button>
+      <button type="button" class="look" data-theme="dark" data-theme-choice="dark" aria-pressed="false">
+        <span class="look-slab" aria-hidden="true"><span class="look-label"><span>Sample card</span><span>PSA 10</span></span><span class="look-body"><span class="look-bid">$145</span><span class="look-pill">Under by $65</span></span></span>
+        <span class="look-name"><strong>Midnight</strong><span>Easy on the eyes</span></span>
+      </button>
+      <button type="button" class="look" data-theme="ember" data-theme-choice="ember" aria-pressed="false">
+        <span class="look-slab" aria-hidden="true"><span class="look-label"><span>Sample card</span><span>PSA 10</span></span><span class="look-body"><span class="look-bid">$145</span><span class="look-pill">Under by $65</span></span></span>
+        <span class="look-name"><strong>Ember</strong><span>Warm reds</span></span>
+      </button>
+      <button type="button" class="look" data-theme="tide" data-theme-choice="tide" aria-pressed="false">
+        <span class="look-slab" aria-hidden="true"><span class="look-label"><span>Sample card</span><span>PSA 10</span></span><span class="look-body"><span class="look-bid">$145</span><span class="look-pill">Under by $65</span></span></span>
+        <span class="look-name"><strong>Tide</strong><span>Deep-sea blues</span></span>
+      </button>
+      <button type="button" class="look" data-theme="grove" data-theme-choice="grove" aria-pressed="false">
+        <span class="look-slab" aria-hidden="true"><span class="look-label"><span>Sample card</span><span>PSA 10</span></span><span class="look-body"><span class="look-bid">$145</span><span class="look-pill">Under by $65</span></span></span>
+        <span class="look-name"><strong>Grove</strong><span>Leafy greens</span></span>
+      </button>
+      <button type="button" class="look" data-theme="volt" data-theme-choice="volt" aria-pressed="false">
+        <span class="look-slab" aria-hidden="true"><span class="look-label"><span>Sample card</span><span>PSA 10</span></span><span class="look-body"><span class="look-bid">$145</span><span class="look-pill">Under by $65</span></span></span>
+        <span class="look-name"><strong>Volt</strong><span>Electric yellow</span></span>
+      </button>
+      <button type="button" class="look" data-theme="haunt" data-theme-choice="haunt" aria-pressed="false">
+        <span class="look-slab" aria-hidden="true"><span class="look-label"><span>Sample card</span><span>PSA 10</span></span><span class="look-body"><span class="look-bid">$145</span><span class="look-pill">Under by $65</span></span></span>
+        <span class="look-name"><strong>Haunt</strong><span>Violet glow</span></span>
+      </button>
+      <button type="button" class="look" data-theme="frost" data-theme-choice="frost" aria-pressed="false">
+        <span class="look-slab" aria-hidden="true"><span class="look-label"><span>Sample card</span><span>PSA 10</span></span><span class="look-body"><span class="look-bid">$145</span><span class="look-pill">Under by $65</span></span></span>
+        <span class="look-name"><strong>Frost</strong><span>Icy and round</span></span>
+      </button>
+      <button type="button" class="look" data-theme="pocket" data-theme-choice="pocket" aria-pressed="false">
+        <span class="look-slab" aria-hidden="true"><span class="look-label"><span>Sample card</span><span>PSA 10</span></span><span class="look-body"><span class="look-bid">$145</span><span class="look-pill">Under by $65</span></span></span>
+        <span class="look-name"><strong>Pocket</strong><span>Retro handheld</span></span>
+      </button>
+      <button type="button" class="look" data-theme="holo" data-theme-choice="holo" aria-pressed="false">
+        <span class="look-slab" aria-hidden="true"><span class="look-label"><span>Sample card</span><span>PSA 10</span></span><span class="look-body"><span class="look-bid">$145</span><span class="look-pill">Under by $65</span></span></span>
+        <span class="look-name"><strong>Holo</strong><span>Rainbow foil</span></span>
+      </button>
     </div>
   </div>
 </section>
