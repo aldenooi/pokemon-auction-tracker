@@ -4,7 +4,7 @@
 window.PAT_SITE = {
   // Donate button. Paste the link to your page, e.g. 'https://ko-fi.com/yourname',
   // 'https://buymeacoffee.com/yourname' or 'https://www.paypal.com/donate/?hosted_button_id=XXXX'.
-  donateUrl: '',
+  donateUrl: 'https://ko-fi.com/aldenooi',
   donateLabel: 'Support this project',
 
   // Google AdSense. After AdSense approves the site, paste your publisher ID ('ca-pub-1234567890123456')
