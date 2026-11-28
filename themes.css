@@ -120,18 +120,18 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
   border-radius: var(--radius-sm);
 }
 :root[data-theme="frost"] :is(textarea, .drop) { border-radius: 16px; }
-:root[data-theme="frost"] :is(h1, h2, h3, .brand, .label .name, .tab) { text-transform: none; letter-spacing: 0; }
+:root[data-theme="frost"] :is(h1, h2, h3, .brand, .label .name, .mock-label, .tab) { text-transform: none; letter-spacing: 0; }
 :root[data-theme="frost"] h1 { font-weight: 700; }
 
 :root[data-theme="volt"] h1 em { background: var(--label); color: var(--label-ink); padding: 0 .12em; }
 :root[data-theme="volt"] .eyebrow { color: var(--accent); }
 
-:root[data-theme="pocket"] :is(.card, .steps > li, .band, .hero-shot, details.faq, .callout, .slab, .bench, .watch, .found, .under-wrap, .empty, .notice, .look) { border: 2px solid var(--ink); }
-:root[data-theme="pocket"] :is(.pill, .steps > li::before, .card .icon, .brand img, .logo, .photo, .toc a) { border-radius: 0; }
+:root[data-theme="pocket"] :is(.card, .mock-slab, .steps > li, .band, .hero-shot, details.faq, .callout, .slab, .bench, .watch, .found, .under-wrap, .empty, .notice, .look) { border: 2px solid var(--ink); }
+:root[data-theme="pocket"] :is(.pill, .mock-pill, .mock-photo, .steps > li::before, .card .icon, .brand img, .logo, .photo, .toc a) { border-radius: 0; }
 :root[data-theme="pocket"] h1 { font-size: clamp(1.7rem, 4.6vw, 2.8rem); line-height: 1.15; }
 :root[data-theme="pocket"] h2 { font-size: clamp(1.3rem, 2.8vw, 1.7rem); }
 :root[data-theme="pocket"] h3, :root[data-theme="pocket"] .label .name { font-size: 1rem; }
-:root[data-theme="pocket"] .label .grade, :root[data-theme="pocket"] .price .v { font-size: 1.3rem; }
+:root[data-theme="pocket"] .label .grade, :root[data-theme="pocket"] .mock-label, :root[data-theme="pocket"] .mock-price strong, :root[data-theme="pocket"] .price .v { font-size: 1.3rem; }
 :root[data-theme="pocket"] .topbar { border-bottom: 2px solid var(--ink); }
 :root[data-theme="pocket"] .brand { font-size: 1.05rem; }
 
@@ -139,7 +139,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 :root[data-theme="haunt"] h1 em { color: var(--accent); text-shadow: 0 0 24px rgba(195, 166, 255, .55); }
 
 /* Holo foil: label strips, primary buttons and the step numbers. */
-:root[data-theme="holo"] :is(.label, .steps > li::before, .btn.primary, button.primary) {
+:root[data-theme="holo"] :is(.label, .mock-label, .steps > li::before, .btn.primary, button.primary) {
   background: var(--foil); background-size: 200% 100%; color: var(--ink); border-color: transparent;
   animation: foil 8s ease-in-out infinite alternate;
 }
