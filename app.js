@@ -4,15 +4,15 @@
   const chrome = window.patBridge || window.chrome;
   const P = window.AuctionParser;
   // Bump with every change to the website, so you can see which version you have open.
-  const SITE_VERSION = '0.34.0';
+  const SITE_VERSION = '0.36.0';
   const $ = id => document.getElementById(id);
   // The browser can keep an older copy of the page for a few minutes after an update, while this code is
   // always the newest: if the page is older than this code expects, load the page again fresh (once).
-  const PAGE_VERSION = '9';
+  const PAGE_VERSION = '11';
   const pageMeta = document.querySelector('meta[name="pat-page"]');
   if (location.protocol.startsWith('http') && (!pageMeta || pageMeta.content !== PAGE_VERSION)) {
     let tried = null; try { tried = sessionStorage.getItem('patFresh'); } catch {}
-    if (tried !== PAGE_VERSION) { try { sessionStorage.setItem('patFresh', PAGE_VERSION); } catch {} location.replace(location.pathname + '?fresh=' + Date.now()); return; }
+    if (tried !== PAGE_VERSION) { try { sessionStorage.setItem('patFresh', PAGE_VERSION); } catch {} location.replace(location.pathname + (location.search ? location.search + '&' : '?') + 'fresh=' + Date.now() + location.hash); return; }
   }
   const ZONE_CHOICES = [
     ['QLD', 'QLD (AEST, no daylight saving)'],
@@ -53,6 +53,52 @@ Reply`;
   let store = null;
   let pendingImage = null;
   let parsed = null;
+  let benchUrl = ''; // the Facebook link that came with a shared post, saved as the auction's link
+
+  /* ---------- sharing from a phone ----------
+     The tracker can be opened with a post in its address (app.html?text=…&url=…). Android's share sheet
+     does this once the tracker is installed (manifest.webmanifest share_target), and an iPhone Shortcut
+     does the same from the iOS share sheet. Sharing a post that's already tracked updates its bid. */
+  // Phone sync: the pairing link from the laptop (app.html#sync=…) is kept on this phone. The secret is
+  // after the "#", so it never reaches a server, and it's removed from the address bar straight away.
+  const SYNC_LS = 'pat.phoneSync';
+  const syncSecret = (() => {
+    const m = /[#&]sync=([A-Za-z0-9_-]{32})(?![A-Za-z0-9_-])/.exec(location.hash);
+    if (m) {
+      try { localStorage.setItem(SYNC_LS, m[1]); } catch {}
+      try { history.replaceState(null, '', location.pathname + location.search); } catch {}
+      return m[1];
+    }
+    try { return localStorage.getItem(SYNC_LS) || ''; } catch { return ''; }
+  })();
+  const FB_LINK = /https?:\/\/(?:[\w-]+\.)?(?:facebook\.com|fb\.com|fb\.me|fb\.watch)\/[^\s<>"']+/i;
+  const shared = (() => {
+    const q = new URLSearchParams(location.search);
+    const text = (q.get('text') || '').trim(), url = (q.get('url') || '').trim(), title = (q.get('title') || '').trim();
+    if (!text && !url && !title) return null;
+    try { history.replaceState(null, '', location.pathname + location.hash); } catch {}
+    const link = (FB_LINK.exec(url) || FB_LINK.exec(text) || FB_LINK.exec(title) || [''])[0];
+    // A shared link on its own carries no post text, so don't paste just the link into the box.
+    const body = [title, text].filter(Boolean).join('\n').replace(FB_LINK, '').trim();
+    return { text: body.length > 15 ? body : '', url: link || (/^https?:/.test(url) ? url : '') };
+  })();
+  // The post's opening words identify it, so pasting the same post again finds the one already tracked.
+  const postKey = raw => { const k = String(raw || '').toLowerCase().replace(/https?:\/\/\S+/g, '').replace(/[^a-z0-9$]+/g, '').slice(0, 120); return k.length >= 40 ? k : ''; };
+  function findTracked(raw, url) {
+    const key = postKey(raw);
+    return auctions.find(a => !a.dismissed && ((url && a.postUrl === url) || (key && postKey(a.raw) === key))) || null;
+  }
+  // On a phone paired with a laptop, a post's link alone is enough: the laptop reads the post and tracks it.
+  async function sendLinkToLaptop(link) {
+    if (!(store && store.request) || !link) return false;
+    try { await store.request({ type: 'track', url: link }); } catch (e) { $('parseNote').textContent = 'Couldn\'t send the link to your laptop: ' + (e.message || e); return true; }
+    $('parseNote').textContent = 'Sent to your laptop. It starts tracking this post within a minute or two (while it\'s on with Chrome open), and it shows up below.';
+    benchUrl = '';
+    return true;
+  }
+  async function readClipboard() {
+    try { return await navigator.clipboard.readText(); } catch { return null; }
+  }
 
   /* ---------- storage: the artifact's shared database when available, else this browser ---------- */
   const LS_KEY = 'slabwatch.auctions.v1';
@@ -80,6 +126,84 @@ Reply`;
       remove(id) { return col.doc(id).delete(); },
     };
   }
+  // Phone paired with a laptop: the laptop's auctions (read-only copies, refreshed every minute) plus any
+  // you add on the phone itself. Changes you make to a laptop auction here (photo, removing it) are kept
+  // on the phone; removing or re-adding one is also passed to the laptop.
+  function phoneStore(secret) {
+    const own = localStore();
+    const OV = 'pat.phoneSync.overlay';
+    let overlay = {}; try { overlay = JSON.parse(localStorage.getItem(OV) || '{}') || {}; } catch {}
+    let mine = [], laptop = [], links = {}, cb = () => {}, keys = null;
+    const st = { at: null, checkedAt: null, error: null, autoUpdate: true, received: false };
+    const ids = () => new Set(laptop.map(a => a.id));
+    const saveOverlay = () => { try { localStorage.setItem(OV, JSON.stringify(overlay)); } catch {} };
+    const withOverlay = a => {
+      const o = overlay[a.id];
+      if (!o) return { ...a, fromLaptop: true };
+      const out = { ...a, ...o, fromLaptop: true };
+      // A bid typed on the phone only counts until the laptop sees the same or a higher one.
+      if (o.currentBid != null && a.currentBid != null && a.currentBid >= o.currentBid) Object.assign(out, { currentBid: a.currentBid, topBidder: a.topBidder, bidCount: a.bidCount });
+      return out;
+    };
+    const emit = () => {
+      const have = ids();
+      const covered = new Set(Object.entries(links).filter(([, id]) => have.has(id)).map(([u]) => u));
+      cb([...laptop.map(withOverlay).filter(a => !a.dismissed && a.tracked !== false), ...mine.filter(a => !(a.postUrl && covered.has(a.postUrl)))]);
+      showSync(st);
+    };
+    const k = async () => keys || (keys = await PatSync.keys(secret));
+    async function pull() {
+      try {
+        const s = await PatSync.getState(await k());
+        st.checkedAt = new Date().toISOString(); st.error = null;
+        if (s) {
+          laptop = Array.isArray(s.auctions) ? s.auctions : []; links = s.links || {}; st.at = s.at; st.autoUpdate = s.autoUpdate !== false; st.received = true;
+          for (const id of Object.keys(overlay)) if (!laptop.some(a => a.id === id)) delete overlay[id];
+          saveOverlay();
+        }
+      } catch (e) { st.error = e.message || String(e); }
+      emit();
+    }
+    const request = async req => PatSync.sendRequest(await k(), req);
+    let timer = null;
+    return {
+      kind: 'phone', pull, request,
+      subscribe(fn) {
+        cb = fn;
+        own.subscribe(list => { mine = list; emit(); });
+        pull();
+        timer = timer || setInterval(() => { if (document.visibilityState !== 'hidden') pull(); }, 60e3);
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pull(); });
+      },
+      save(a) {
+        const { fromLaptop, ...rest } = a;
+        if (ids().has(a.id)) return this.patch(a.id, { dismissed: !!a.dismissed, tracked: a.tracked !== false });
+        return own.save(rest);
+      },
+      async patch(id, p) {
+        if (!ids().has(id)) { const cur = mine.find(x => x.id === id); if (cur) { const { fromLaptop, ...rest } = { ...cur, ...p }; await own.save(rest); } return; }
+        const { raw, allComments, ...keep } = p; // the laptop's reading of the post stays the source for bids
+        overlay[id] = { ...(overlay[id] || {}), ...keep }; saveOverlay(); emit();
+        if (p.dismissed === true || p.tracked === false) await request({ type: 'untrack', id }).catch(() => {});
+        else if (p.dismissed === false) await request({ type: 'track', id }).catch(() => {});
+      },
+      remove(id) { return ids().has(id) ? this.patch(id, { dismissed: true, tracked: false }) : own.remove(id); },
+    };
+  }
+  // The notice above the list on a paired phone: where the bids come from, how old they are.
+  function showSync(st) {
+    const box = $('syncNote');
+    if (!box) return;
+    box.hidden = false;
+    const age = st.at ? Date.now() - new Date(st.at) : null;
+    const stale = st.received && age > 15 * 60e3;
+    box.classList.toggle('stale', !!(stale || st.error));
+    $('syncText').innerHTML = st.error && !st.received ? `<strong>Couldn't get your laptop's auctions.</strong> ${esc(st.error)}. The tracker tries again every minute.`
+      : !st.received ? '<strong>Connected to your laptop.</strong> Waiting for its first update. Keep Chrome open on the laptop; it sends one within a minute.'
+      : stale ? `<strong>Bids may be out of date.</strong> Your laptop last sent an update ${esc(ago(st.at))}. It only checks Facebook while it's on and Chrome is open, so check the post before you bid.`
+      : `<strong>Bids come from your laptop</strong>, last sent ${esc(ago(st.at))}.${st.autoUpdate ? '' : ' Automatic updates are turned off on the laptop.'} They can be a few minutes behind and aren't live, so always check the Facebook post before you bid.${st.error ? ` (Last check failed: ${esc(st.error)})` : ''}`;
+  }
+
   // Chrome extension: one storage key per auction, so the dashboard and background never overwrite each other.
   function chromeStore() {
     const area = chrome.storage.local;
@@ -101,6 +225,7 @@ Reply`;
 
   async function initStore() {
     if (inExtension) return chromeStore();
+    if (syncSecret && window.PatSync && window.crypto && crypto.subtle) return phoneStore(syncSecret);
     if (window.claude && typeof window.claude.use === 'function') {
       try {
         const db = await Promise.race([window.claude.use('db'), new Promise(r => setTimeout(() => r(null), 8000))]);
@@ -358,6 +483,9 @@ function countdownText(iso) {
       if (!f.endsAt) notes.push('no end time found');
       else if (f.assumedZone) notes.push('time zone not stated, assumed QLD');
     }
+    const same = parsed && findTracked($('raw').value, benchUrl);
+    $('saveBtn').textContent = same ? 'Update bid' : 'Add to tracker';
+    if (same) notes.unshift(`Already tracked as ${same.cardName || 'an auction'}, so this updates its bid`);
     $('parseNote').textContent = notes.join(' · ');
   }
 
@@ -367,7 +495,7 @@ function countdownText(iso) {
   }
 
   function resetBench() {
-    $('raw').value = ''; setPendingImage(null);
+    $('raw').value = ''; benchUrl = ''; setPendingImage(null);
     ['fSeller', 'fSold'].forEach(id => { $(id).value = ''; });
     readBench();
   }
@@ -376,6 +504,8 @@ function countdownText(iso) {
     const raw = $('raw').value.trim();
     if (!raw && !$('fCard').value.trim()) { $('parseNote').textContent = 'Paste a post first.'; return; }
     const f = parsed || {};
+    const same = parsed && findTracked(raw, benchUrl);
+    if (same) return updateTracked(same, f, raw);
     const reserveText = $('fReserve').value.trim();
     const reserveNum = numOrNull(reserveText);
     const a = {
@@ -399,11 +529,76 @@ function countdownText(iso) {
       seller: $('fSeller').value.trim(),
       ebaySold: numOrNull($('fSold').value),
       image: pendingImage,
+      postUrl: benchUrl || undefined,
     };
     $('saveBtn').disabled = true;
-    try { await store.save(a); resetBench(); $('parseNote').textContent = `Added ${a.cardName || 'auction'}.`; }
+    const link = benchUrl;
+    try {
+      await store.save(a); resetBench(); $('parseNote').textContent = `Added ${a.cardName || 'auction'}.`;
+      if (store.request && link) { await store.request({ type: 'track', url: link }); $('parseNote').textContent += ' Sent to your laptop too, which will keep its bid up to date.'; }
+    }
     catch (e) { $('parseNote').textContent = 'Not saved: ' + (e.message || e.code || 'try again.'); }
     finally { $('saveBtn').disabled = false; }
+  }
+
+  // A newer copy of a tracked post: take its bid and end time, keep everything you set by hand.
+  async function updateTracked(a, f, raw) {
+    const patch = { raw, lastUpdated: new Date().toISOString() };
+    const typed = numOrNull($('fBid').value);
+    const bid = typed ?? f.currentBid;
+    if (bid != null) Object.assign(patch, { currentBid: bid, manualBid: typed != null && typed !== f.currentBid, topBidder: $('fBidder').value.trim() || f.topBidder || null, bidCount: f.bidCount || a.bidCount || 0 });
+    if (f.endsAt && !(a.edited && a.edited.endsAt)) Object.assign(patch, { endsAt: f.endsAt, zone: f.zone || a.zone, extendedTo: null });
+    if (benchUrl && !a.postUrl) patch.postUrl = benchUrl;
+    if (pendingImage && !a.image) patch.image = pendingImage;
+    const before = a.currentBid, name = a.cardName || 'auction';
+    $('saveBtn').disabled = true;
+    try {
+      await (store.patch ? store.patch(a.id, patch) : store.save({ ...a, ...patch }));
+      resetBench();
+      $('parseNote').textContent = bid == null ? `Updated ${name}. No bid found in what you pasted; copy the comments too to get the bid.`
+        : bid === before ? `${name}: still ${money(bid)}.` : `${name}: bid updated from ${money(before)} to ${money(bid)}.`;
+    } catch (e) { $('parseNote').textContent = 'Not saved: ' + (e.message || e.code || 'try again.'); }
+    finally { $('saveBtn').disabled = false; }
+  }
+
+  /* ---------- connecting a phone (on the laptop) ---------- */
+  function setupPhonePanel() {
+    const site = (window.PAT_SITE && PAT_SITE.siteUrl) || 'https://aldenooi.github.io/pokemon-auction-tracker/';
+    $('phoneBox').hidden = false;
+    const show = ps => {
+      const on = !!(ps && PatSync.validSecret(ps.secret));
+      $('phoneConnect').textContent = on ? 'Show phone link' : 'Connect a phone';
+      $('phoneOff').hidden = !on;
+      if (!on) $('phonePair').hidden = true;
+      const s = (ps && ps.status) || {};
+      const req = s.lastRequest ? ` Last post from your phone: ${s.lastRequest.result === 'tracked' ? 'tracked' : s.lastRequest.result === 'removed' ? 'removed' : 'couldn\'t be read'} ${ago(s.lastRequest.at)}.` : '';
+      $('phoneStatus').textContent = !on ? '' : s.error ? `Couldn't send to your phone (${s.error}). Trying again every minute.` : s.sentAt ? `Sending to your phone: ${s.count} auction${s.count === 1 ? '' : 's'}, last sent ${ago(s.sentAt)}.${req}` : 'Sending the first update…';
+    };
+    chrome.storage.local.get('phoneSync').then(r => show(r && r.phoneSync));
+    chrome.storage.onChanged.addListener(c => { if (c.phoneSync) show(c.phoneSync.newValue); });
+    $('phoneConnect').addEventListener('click', async () => {
+      let ps = ((await chrome.storage.local.get('phoneSync')) || {}).phoneSync;
+      if (!ps || !PatSync.validSecret(ps.secret)) {
+        ps = { secret: PatSync.newSecret(), createdAt: new Date().toISOString() };
+        await chrome.storage.local.set({ phoneSync: ps });
+        chrome.runtime.sendMessage({ type: 'phone-sync-now' });
+      }
+      const link = site + 'app.html#sync=' + ps.secret;
+      $('phoneLink').value = link;
+      if (window.qrcode) { const q = qrcode(0, 'M'); q.addData(link); q.make(); $('phoneQr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); }
+      else $('phoneQr').hidden = true;
+      $('phonePair').hidden = false;
+    });
+    $('phoneCopy').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText($('phoneLink').value); $('phoneCopy').textContent = 'Copied'; } catch { $('phoneLink').select(); }
+    });
+    $('phoneOff').addEventListener('click', async e => {
+      if (e.target.dataset.sure !== '1') { e.target.dataset.sure = '1'; e.target.textContent = 'Click again to stop'; return; }
+      e.target.dataset.sure = ''; e.target.textContent = 'Stop sending to phone';
+      const ps = ((await chrome.storage.local.get('phoneSync')) || {}).phoneSync;
+      if (ps && PatSync.validSecret(ps.secret)) { try { await PatSync.forget(await PatSync.keys(ps.secret)); } catch {} }
+      await chrome.storage.local.remove('phoneSync');
+    });
   }
 
   /* ---------- the list ---------- */
@@ -647,7 +842,7 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
           <span class="k">${a.currentBid == null && a.startBid != null ? 'Starting bid' : cd.ended ? 'Final bid' : 'Current bid'}</span>
           <span class="v">${money(a.currentBid ?? a.startBid ?? 0)}</span>
           ${mine(a) ? (cd.ended ? (a.reserve > 0 && a.currentBid < a.reserve ? '<span class="you-lead">You were top bidder, but the reserve wasn\'t met</span>' : '<span class="you-won">🏆 You won this auction</span>') : '<span class="you-lead">You\'re the top bidder</span>') : a.topBidder && myName && cd.ended ? `<span class="who">Won by ${esc(a.topBidder)}</span>` : ''}
-          <span class="who">${a.lateComments ? `${a.lateComments} comment${a.lateComments === 1 ? '' : 's'} after the end not counted · ` : ''}${a.bidCount || 0} bid${a.bidCount === 1 ? '' : 's'}${a.brokenBids ? ` (${a.brokenBids} under the minimum step not counted)` : ''}${a.commentsRead != null ? ` · ${a.commentsRead} comment${a.commentsRead === 1 ? '' : 's'} read` : ''}${a.lastSeenAt ? ' · updated ' + esc(ago(a.lastSeenAt)) : ''}</span>
+          <span class="who">${a.lateComments ? `${a.lateComments} comment${a.lateComments === 1 ? '' : 's'} after the end not counted · ` : ''}${a.bidCount || 0} bid${a.bidCount === 1 ? '' : 's'}${a.brokenBids ? ` (${a.brokenBids} under the minimum step not counted)` : ''}${a.commentsRead != null ? ` · ${a.commentsRead} comment${a.commentsRead === 1 ? '' : 's'} read` : ''}${a.fromLaptop && (a.lastAutoAt || a.lastSeenAt) ? ' · laptop checked ' + esc(ago([a.lastAutoAt, a.lastSeenAt].filter(Boolean).sort().pop())) : a.lastSeenAt ? ' · updated ' + esc(ago(a.lastSeenAt)) : ''}</span>
           <span class="pill ${v.cls}">${v.text}</span>
         </div>
       </div>
@@ -1025,6 +1220,19 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
     $('fZone').addEventListener('change', () => { if (parsed && parsed.endsAt) $('fEnds').value = isoToWall(parsed.endsAt, $('fZone').value); });
     $('saveBtn').addEventListener('click', addAuction);
     $('clearBtn').addEventListener('click', resetBench);
+    // Phones: one tap pastes what you copied from Facebook, instead of press-and-hold, Paste.
+    if (navigator.clipboard && navigator.clipboard.readText) {
+      $('pasteBtn').hidden = false;
+      $('pasteBtn').addEventListener('click', async () => {
+        const text = await readClipboard();
+        if (!text || !text.trim()) { $('parseNote').textContent = 'Nothing to paste. Copy the post in Facebook first, or press and hold in the box and tap Paste.'; return; }
+        const link = (FB_LINK.exec(text) || [''])[0];
+        const body = text.replace(FB_LINK, '').trim();
+        if (link && body.length < 16) { if (await sendLinkToLaptop(link)) return; benchUrl = link; $('parseNote').textContent = 'That was just the post\'s link. Copy the post text and comments too, then tap Paste again.'; return; }
+        if (link) benchUrl = link;
+        $('raw').value = body; readBench();
+      });
+    }
     $('filter').addEventListener('change', render);
     document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
       const view = t.dataset.view;
@@ -1273,6 +1481,16 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
     render();
     store = await initStore();
     $('storeStatus').textContent = store.kind === 'db' ? 'Saved to this page, on every device' : store.kind === 'chrome' ? $('storeStatus').textContent : 'Saved in this browser';
+    if (inExtension && window.PatSync) setupPhonePanel();
+    if (store.kind === 'phone') {
+      $('storeStatus').textContent = 'From your laptop, plus anything added here';
+      $('syncRefresh').addEventListener('click', () => store.pull());
+      $('syncOff').addEventListener('click', e => {
+        if (e.target.dataset.sure !== '1') { e.target.dataset.sure = '1'; e.target.textContent = 'Tap again to disconnect'; return; }
+        try { localStorage.removeItem(SYNC_LS); localStorage.removeItem('pat.phoneSync.overlay'); } catch {}
+        location.reload();
+      });
+    }
     let first = true;
     store.subscribe(list => {
       auctions = list.map(derive);
@@ -1286,7 +1504,16 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
         // The background eBay check searches the saved name, so it gets the name read from the photo too.
         if (raw.source === 'facebook' && auctions[i].photoUsed === 'name' && raw.cardName !== auctions[i].cardName) store.patch(raw.id, { cardName: auctions[i].cardName });
       });
-      if (first && !list.length && !$('raw').value && !inExtension) {
+      if (first && shared && !inExtension) {
+        benchUrl = shared.url;
+        if (shared.text) { $('raw').value = shared.text; readBench(); }
+        else if (!(store.request && shared.url)) $('parseNote').textContent = 'Facebook only shared the post\'s link. Copy the post text and its comments, then tap Paste.';
+        else sendLinkToLaptop(shared.url);
+        // Sharing a post that's already tracked updates its bid straight away.
+        const same = parsed && findTracked(shared.text, shared.url);
+        if (same && parsed.currentBid != null) updateTracked(same, parsed, shared.text);
+        $('bench').scrollIntoView({ block: 'start' });
+      } else if (first && !list.length && !$('raw').value && !inExtension && store.kind !== 'phone') {
         $('raw').value = EXAMPLE; readBench();
         $('parseNote').textContent = 'Example post loaded. Press Add to tracker to try it, or Clear and paste your own.';
       }
