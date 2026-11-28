@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="pat-page" content="9">
+<meta name="pat-page" content="10">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!--PAGE-->
 <title>Pokémon Auction Tracker</title>
@@ -12,6 +12,7 @@
 <meta property="og:type" content="website">
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="Auction Tracker">
 <meta name="theme-color" content="#c8202f">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -293,6 +294,7 @@ ol.sales li.dropped { text-decoration: line-through; }
         <textarea id="raw" aria-label="Facebook post and comments" placeholder="Paste the auction post and its comments here"></textarea>
         <div class="row">
           <button class="primary" id="saveBtn" type="button">Add to tracker</button>
+          <button id="pasteBtn" type="button" hidden>Paste</button>
           <button id="clearBtn" type="button">Clear</button>
           <span class="hint" id="parseNote"></span>
         </div>

@@ -4,15 +4,15 @@
   const chrome = window.patBridge || window.chrome;
   const P = window.AuctionParser;
   // Bump with every change to the website, so you can see which version you have open.
-  const SITE_VERSION = '0.34.0';
+  const SITE_VERSION = '0.35.0';
   const $ = id => document.getElementById(id);
   // The browser can keep an older copy of the page for a few minutes after an update, while this code is
   // always the newest: if the page is older than this code expects, load the page again fresh (once).
-  const PAGE_VERSION = '9';
+  const PAGE_VERSION = '10';
   const pageMeta = document.querySelector('meta[name="pat-page"]');
   if (location.protocol.startsWith('http') && (!pageMeta || pageMeta.content !== PAGE_VERSION)) {
     let tried = null; try { tried = sessionStorage.getItem('patFresh'); } catch {}
-    if (tried !== PAGE_VERSION) { try { sessionStorage.setItem('patFresh', PAGE_VERSION); } catch {} location.replace(location.pathname + '?fresh=' + Date.now()); return; }
+    if (tried !== PAGE_VERSION) { try { sessionStorage.setItem('patFresh', PAGE_VERSION); } catch {} location.replace(location.pathname + (location.search ? location.search + '&' : '?') + 'fresh=' + Date.now() + location.hash); return; }
   }
   const ZONE_CHOICES = [
     ['QLD', 'QLD (AEST, no daylight saving)'],
@@ -53,6 +53,32 @@ Reply`;
   let store = null;
   let pendingImage = null;
   let parsed = null;
+  let benchUrl = ''; // the Facebook link that came with a shared post, saved as the auction's link
+
+  /* ---------- sharing from a phone ----------
+     The tracker can be opened with a post in its address (app.html?text=…&url=…). Android's share sheet
+     does this once the tracker is installed (manifest.webmanifest share_target), and an iPhone Shortcut
+     does the same from the iOS share sheet. Sharing a post that's already tracked updates its bid. */
+  const FB_LINK = /https?:\/\/(?:[\w-]+\.)?(?:facebook\.com|fb\.com|fb\.me|fb\.watch)\/[^\s<>"']+/i;
+  const shared = (() => {
+    const q = new URLSearchParams(location.search);
+    const text = (q.get('text') || '').trim(), url = (q.get('url') || '').trim(), title = (q.get('title') || '').trim();
+    if (!text && !url && !title) return null;
+    try { history.replaceState(null, '', location.pathname + location.hash); } catch {}
+    const link = (FB_LINK.exec(url) || FB_LINK.exec(text) || FB_LINK.exec(title) || [''])[0];
+    // A shared link on its own carries no post text, so don't paste just the link into the box.
+    const body = [title, text].filter(Boolean).join('\n').replace(FB_LINK, '').trim();
+    return { text: body.length > 15 ? body : '', url: link || (/^https?:/.test(url) ? url : '') };
+  })();
+  // The post's opening words identify it, so pasting the same post again finds the one already tracked.
+  const postKey = raw => { const k = String(raw || '').toLowerCase().replace(/https?:\/\/\S+/g, '').replace(/[^a-z0-9$]+/g, '').slice(0, 120); return k.length >= 40 ? k : ''; };
+  function findTracked(raw, url) {
+    const key = postKey(raw);
+    return auctions.find(a => !a.dismissed && ((url && a.postUrl === url) || (key && postKey(a.raw) === key))) || null;
+  }
+  async function readClipboard() {
+    try { return await navigator.clipboard.readText(); } catch { return null; }
+  }
 
   /* ---------- storage: the artifact's shared database when available, else this browser ---------- */
   const LS_KEY = 'slabwatch.auctions.v1';
@@ -358,6 +384,9 @@ function countdownText(iso) {
       if (!f.endsAt) notes.push('no end time found');
       else if (f.assumedZone) notes.push('time zone not stated, assumed QLD');
     }
+    const same = parsed && findTracked($('raw').value, benchUrl);
+    $('saveBtn').textContent = same ? 'Update bid' : 'Add to tracker';
+    if (same) notes.unshift(`Already tracked as ${same.cardName || 'an auction'}, so this updates its bid`);
     $('parseNote').textContent = notes.join(' · ');
   }
 
@@ -367,7 +396,7 @@ function countdownText(iso) {
   }
 
   function resetBench() {
-    $('raw').value = ''; setPendingImage(null);
+    $('raw').value = ''; benchUrl = ''; setPendingImage(null);
     ['fSeller', 'fSold'].forEach(id => { $(id).value = ''; });
     readBench();
   }
@@ -376,6 +405,8 @@ function countdownText(iso) {
     const raw = $('raw').value.trim();
     if (!raw && !$('fCard').value.trim()) { $('parseNote').textContent = 'Paste a post first.'; return; }
     const f = parsed || {};
+    const same = parsed && findTracked(raw, benchUrl);
+    if (same) return updateTracked(same, f, raw);
     const reserveText = $('fReserve').value.trim();
     const reserveNum = numOrNull(reserveText);
     const a = {
@@ -399,10 +430,31 @@ function countdownText(iso) {
       seller: $('fSeller').value.trim(),
       ebaySold: numOrNull($('fSold').value),
       image: pendingImage,
+      postUrl: benchUrl || undefined,
     };
     $('saveBtn').disabled = true;
     try { await store.save(a); resetBench(); $('parseNote').textContent = `Added ${a.cardName || 'auction'}.`; }
     catch (e) { $('parseNote').textContent = 'Not saved: ' + (e.message || e.code || 'try again.'); }
+    finally { $('saveBtn').disabled = false; }
+  }
+
+  // A newer copy of a tracked post: take its bid and end time, keep everything you set by hand.
+  async function updateTracked(a, f, raw) {
+    const patch = { raw, lastUpdated: new Date().toISOString() };
+    const typed = numOrNull($('fBid').value);
+    const bid = typed ?? f.currentBid;
+    if (bid != null) Object.assign(patch, { currentBid: bid, manualBid: typed != null && typed !== f.currentBid, topBidder: $('fBidder').value.trim() || f.topBidder || null, bidCount: f.bidCount || a.bidCount || 0 });
+    if (f.endsAt && !(a.edited && a.edited.endsAt)) Object.assign(patch, { endsAt: f.endsAt, zone: f.zone || a.zone, extendedTo: null });
+    if (benchUrl && !a.postUrl) patch.postUrl = benchUrl;
+    if (pendingImage && !a.image) patch.image = pendingImage;
+    const before = a.currentBid, name = a.cardName || 'auction';
+    $('saveBtn').disabled = true;
+    try {
+      await (store.patch ? store.patch(a.id, patch) : store.save({ ...a, ...patch }));
+      resetBench();
+      $('parseNote').textContent = bid == null ? `Updated ${name}. No bid found in what you pasted; copy the comments too to get the bid.`
+        : bid === before ? `${name}: still ${money(bid)}.` : `${name}: bid updated from ${money(before)} to ${money(bid)}.`;
+    } catch (e) { $('parseNote').textContent = 'Not saved: ' + (e.message || e.code || 'try again.'); }
     finally { $('saveBtn').disabled = false; }
   }
 
@@ -1025,6 +1077,19 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
     $('fZone').addEventListener('change', () => { if (parsed && parsed.endsAt) $('fEnds').value = isoToWall(parsed.endsAt, $('fZone').value); });
     $('saveBtn').addEventListener('click', addAuction);
     $('clearBtn').addEventListener('click', resetBench);
+    // Phones: one tap pastes what you copied from Facebook, instead of press-and-hold, Paste.
+    if (navigator.clipboard && navigator.clipboard.readText) {
+      $('pasteBtn').hidden = false;
+      $('pasteBtn').addEventListener('click', async () => {
+        const text = await readClipboard();
+        if (!text || !text.trim()) { $('parseNote').textContent = 'Nothing to paste. Copy the post in Facebook first, or press and hold in the box and tap Paste.'; return; }
+        const link = (FB_LINK.exec(text) || [''])[0];
+        const body = text.replace(FB_LINK, '').trim();
+        if (link && body.length < 16) { benchUrl = link; $('parseNote').textContent = 'That was just the post\'s link. Copy the post text and comments too, then tap Paste again.'; return; }
+        if (link) benchUrl = link;
+        $('raw').value = body; readBench();
+      });
+    }
     $('filter').addEventListener('change', render);
     document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
       const view = t.dataset.view;
@@ -1286,7 +1351,15 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
         // The background eBay check searches the saved name, so it gets the name read from the photo too.
         if (raw.source === 'facebook' && auctions[i].photoUsed === 'name' && raw.cardName !== auctions[i].cardName) store.patch(raw.id, { cardName: auctions[i].cardName });
       });
-      if (first && !list.length && !$('raw').value && !inExtension) {
+      if (first && shared && !inExtension) {
+        benchUrl = shared.url;
+        if (shared.text) { $('raw').value = shared.text; readBench(); }
+        else $('parseNote').textContent = 'Facebook only shared the post\'s link. Copy the post text and its comments, then tap Paste.';
+        // Sharing a post that's already tracked updates its bid straight away.
+        const same = parsed && findTracked(shared.text, shared.url);
+        if (same && parsed.currentBid != null) updateTracked(same, parsed, shared.text);
+        $('bench').scrollIntoView({ block: 'start' });
+      } else if (first && !list.length && !$('raw').value && !inExtension) {
         $('raw').value = EXAMPLE; readBench();
         $('parseNote').textContent = 'Example post loaded. Press Add to tracker to try it, or Clear and paste your own.';
       }
