@@ -16,6 +16,7 @@ Australian Pokémon collectors run thousands of auctions inside Facebook groups.
 - **Card identification from the photo.** Reads the printed name and card number off auction photos with in-browser OCR (Tesseract.js, WebAssembly), can use eBay's image search API, and matches the result against the Pokémon TCG API with TCGdex as a fallback to find the exact printing.
 - **Market price comparison.** Opens eBay AU sold listings and reads them through a content script, averaging the last 10 sales with the highest and lowest dropped. PriceCharting is available as a second price source, per card.
 - **Deal dashboard.** Sort by best deal, ending soonest or recently added; an "Under market" view lists live auctions below their eBay average.
+- **Themes.** Ten selectable looks (Classic, Midnight, Ember, Tide, Grove, Volt, Haunt, Frost, Pocket, Holo) plus Auto, on the website and in the extension. Palettes live in [`themes.css`](themes.css) as CSS custom properties; [`theme.js`](theme.js) applies the saved choice before the page paints and builds the picker.
 - **Private by design.** No backend and no account. Everything is stored in the browser's extension storage, and any API keys you add stay there.
 
 ## Tech

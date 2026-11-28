@@ -151,3 +151,10 @@ details.faq p { margin: 10px 0 0; color: var(--muted); }
   .nav .theme-btn, .nav .btn.donate { padding: 6px 9px; }
 }
 @media (prefers-reduced-motion: reduce) { .card, .btn, .cards .card:hover { transition: none; transform: none; } }
+
+/* 404 page */
+.lost { padding: 72px 0; }
+.lost .wrap { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 40px; align-items: center; }
+.lost-slab { width: 240px; transform: rotate(-4deg); }
+.lost-copy { display: grid; gap: 16px; justify-items: start; }
+@media (max-width: 640px) { .lost .wrap { grid-template-columns: minmax(0, 1fr); } .lost-slab { justify-self: center; } }
