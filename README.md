@@ -2,7 +2,7 @@
 
 A Chrome extension and web dashboard that tracks Pokémon card auctions run in Facebook groups and compares each live bid with what the same card recently sold for on eBay, so you can see at a glance which auctions are under market value.
 
-**Live dashboard:** https://crystack100.github.io/pokemon-auction-tracker/
+**Live dashboard:** https://aldenooi.github.io/pokemon-auction-tracker/
 
 ## The problem
 
