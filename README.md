@@ -13,7 +13,7 @@ Australian Pokémon collectors run thousands of auctions inside Facebook groups.
 - **One-click tracking on Facebook.** A content script adds a **+ Track this auction** button to each auction post (or a right-click menu item), and can pick up posts from a Saved folder automatically.
 - **Free-form post parser.** `parser.js` extracts the card name, set, card number, grade (PSA / CGC / BGS), reserve, postage, seller, end time in the post's own time zone (QLD, NSW, VIC, SA, WA…) and anti-snipe rule from messy, emoji-heavy text. Multi-card, tag-team and whole-lot posts are split and priced card by card.
 - **Live bid tracking.** Takes the highest dollar comment as the current bid, ignores "F" follow comments and other posts' comments, and refreshes in the background more often as the auction nears its end. It also shows when you are the top bidder or have won.
-- **Card identification from the photo.** Reads the printed name and card number off auction photos with in-browser OCR (Tesseract.js, WebAssembly), can use eBay's image search API, and matches the result against the Pokémon TCG API with TCGdex as a fallback to find the exact printing.
+- **Card identification from the photo.** Reads the printed name and card number off auction photos with in-browser OCR (Tesseract.js, WebAssembly), matches the photo against card pictures, and matches the result against the Pokémon TCG API with TCGdex as a fallback to find the exact printing.
 - **Market price comparison.** Opens eBay AU sold listings and reads them through a content script, averaging the last 10 sales with the highest and lowest dropped. PriceCharting is available as a second price source, per card.
 - **Deal dashboard.** Sort by best deal, ending soonest or recently added; an "Under market" view lists live auctions below their eBay average.
 - **Themes.** Ten selectable looks (Classic, Midnight, Ember, Tide, Grove, Volt, Haunt, Frost, Pocket, Holo) plus Auto, on the website and in the extension. Ember is the default for new visitors (`DEFAULT` in `theme.js`). Palettes live in [`themes.css`](themes.css) as CSS custom properties; [`theme.js`](theme.js) applies the saved choice before the page paints and builds the picker.
@@ -24,7 +24,7 @@ Australian Pokémon collectors run thousands of auctions inside Facebook groups.
 - JavaScript (ES2020+), HTML and CSS with no framework and no build step
 - Chrome Extension Manifest V3: service worker, content scripts, `chrome.storage`, alarms, context menus
 - Tesseract.js (WebAssembly OCR) for reading card photos in the browser
-- eBay Browse API (image search, OAuth client credentials), Pokémon TCG API, TCGdex
+- Pokémon TCG API, TCGdex
 - GitHub Pages hosts the dashboard; a small bridge script lets the page read the extension's saved auctions, so parser and UI updates go live on push
 - Node.js regression tests over real-world sample posts
 
