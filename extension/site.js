@@ -7,6 +7,16 @@
   const onWeb = /^https?:$/.test(location.protocol);
   const preview = /[?&]ads=preview\b/.test(location.search);
 
+  // Vercel Web Analytics: counts visits and page views, no cookies. Only on the Vercel site,
+  // since /_vercel/insights only exists there (not on GitHub Pages or inside the extension).
+  if (onWeb && /\.vercel\.app$/.test(location.hostname)) {
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    const va = document.createElement('script');
+    va.defer = true;
+    va.src = '/_vercel/insights/script.js';
+    document.head.appendChild(va);
+  }
+
   const donateUrl = /^https:\/\//.test(cfg.donateUrl || '') ? cfg.donateUrl : '';
   if (donateUrl) document.querySelectorAll('[data-donate]').forEach(a => {
     a.href = donateUrl;
