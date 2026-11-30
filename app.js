@@ -735,13 +735,13 @@ function countdownText(iso) {
   // Card name from the photo: reads the text on the first photos (free, in this browser) and looks the
   // card number up in the Pokémon TCG card list. Each auction is read once, again only if its photos change.
   const photoIdKey = a => photos(a).slice(0, 2).map(photoKey).join('|');
-  let photoIdRunning = false, photoIdOff = false, ebayKeys = false, ebayKeyTag = '', ebayKeysBad = false;
+  let photoIdRunning = false, photoIdOff = false;
   async function photoIdQueue() {
     if (!inExtension || !window.PhotoId || photoIdRunning || photoIdOff) return;
     photoIdRunning = true;
     try {
       const due = auctions.filter(a => isTracked(a) && !a.example && a.source === 'facebook' && photos(a).some(u => /^https:/.test(u)) &&
-        (!a.photoId || (a.photoId.key !== photoIdKey(a) && a.photoId.status !== 'error') || (a.photoId.v || 1) < 9 || (ebayKeys && !ebayKeysBad && a.photoId.ebayTried !== ebayKeyTag && a.photoId.status !== 'error') || (a.photoId.status === 'partial' && Date.now() - Date.parse(a.photoId.at) > 6 * 3600e3) || (a.photoId.status === 'error' && ((a.photoId.v || 1) < 9 || Date.now() - Date.parse(a.photoId.at) > 15 * 60e3))));
+        (!a.photoId || (a.photoId.key !== photoIdKey(a) && a.photoId.status !== 'error') || (a.photoId.v || 1) < 9 || (a.photoId.status === 'partial' && Date.now() - Date.parse(a.photoId.at) > 6 * 3600e3) || (a.photoId.status === 'error' && ((a.photoId.v || 1) < 9 || Date.now() - Date.parse(a.photoId.at) > 15 * 60e3))));
       for (const a of due) {
         let result;
         try {
@@ -756,43 +756,12 @@ function countdownText(iso) {
           const title = a.lotText || a.cardName || '';
           // The set the post names ("30th Classic coll") keeps picture matches to that set.
           if (window.PhotoId.setPostText) window.PhotoId.setPostText(((a.sellerTitle || '') + ' ' + title + ' ' + (a.raw || '').split('\n').slice(0, 15).join(' ')));
-          // First: eBay's image search (with your eBay keys) finds listings of the same card, and their titles name it.
-          let ebay = null, ebayAll = [];
-          if (ebayKeys && !ebayKeysBad) {
-            const r = await fetchPage({ ebayImage: photos(a).find(u => /^https:/.test(u)) });
-            if (r && r.titles) ebayAll = r.titles;
-            if (r && r.titles) ebay = r.titles.length ? await window.PhotoId.fromTitles(r.titles, fetchJson, title) : { status: 'none', source: 'ebay', titles: [] };
-            else if (r && r.error) {
-              ebay = { status: 'error', source: 'ebay', error: r.error };
-              // Wrong keys: say so once, in the eBay image search box, and stop asking eBay until they're changed.
-              if (/refused the keys|no-keys/.test(r.error)) {
-                ebayKeysBad = true;
-                $('imgSearchStatus').textContent = 'eBay says these keys are wrong (' + r.error.replace(/^.*\((.*)\)$/, '$1') + "). Use the Production keyset (not Sandbox): App ID goes in the first box, Cert ID in the second. Save them again to retry.";
-                $('imgSearchToggle').textContent = 'eBay image search: keys wrong';
-                $('imgSearchBox').hidden = false;
-              }
-            }
-          }
-          // Then (or if eBay didn't name it): the text printed on the photo.
+          // The text printed on the photo, then the picture itself.
           const fetchImg = async url => { const r = await fetchPage(url); if (!r || !r.dataUrl) throw new Error('picture'); return r.dataUrl; };
           // Several cards named in the title ("Mew & Mewtwo"): each is found in the photos on its own.
           const mons = /&|\+|,|\/|\band\b|\bwith\b/i.test(title) ? await window.PhotoId.pokemonAll(title) : [];
-          // eBay naming one card with all of them in its name ("Mewtwo & Mew-GX") means it's a single tag-team card.
-          const tagTeam = ebay && ebay.status === 'ok' && mons.length >= 2 && mons.every(m => new RegExp(`(^|[^a-z])${m}(?![a-z])`, 'i').test(ebay.name));
-          if (mons.length >= 2 && mons.length <= 4 && !tagTeam) {
-            // Several cards: eBay image search of each photo (up to 4), then each Pokémon is named from the listings that mention it.
-            let titles = ebayAll;
-            if (ebayKeys && !ebayKeysBad && ebay && ebay.status !== 'error') {
-              for (const u of photos(a).filter(u => /^https:/.test(u)).slice(1, 4)) { const r = await fetchPage({ ebayImage: u }); if (r && r.titles) titles = titles.concat(r.titles); }
-            }
-            result = await window.PhotoId.identifyMany(imgs, mons, fetchJson, fetchImg, titles);
-          } else if (ebay && ebay.status === 'ok') result = ebay;
-          else {
-            // The photo's own text and picture. If the card lists are down, still keep what eBay found (the Pokémon's name).
-            try { result = await window.PhotoId.identify(imgs, fetchJson, title, fetchImg); }
-            catch (e) { if (ebay && ebay.status === 'partial') result = ebay; else throw e; }
-          }
-          if (ebay) result = { ...result, ebayTried: ebay.status === 'error' && ebayKeysBad ? null : ebayKeyTag, ebayNote: ebay.status === 'ok' ? null : ebay.error || 'no eBay listing named it', ebayTitles: ebay.titles || [] };
+          if (mons.length >= 2 && mons.length <= 4) result = await window.PhotoId.identifyMany(imgs, mons, fetchJson, fetchImg, []);
+          else result = await window.PhotoId.identify(imgs, fetchJson, title, fetchImg);
         } catch (e) { result = { status: 'error', error: String(e.message || e) }; }
         await store.patch(a.id, { photoId: { ...result, v: 9, key: photoIdKey(a), at: new Date().toISOString() } });
         if (result.status === 'ok') chrome.runtime.sendMessage({ type: 'ebay-check', id: a.id, force: true });
@@ -1400,30 +1369,8 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
         chrome.runtime.sendMessage({ type: 'update-now' });
         $('sweepMinutes').value = String(settings && settings.sweepMinutes != null ? settings.sweepMinutes : 5);
       });
-      // eBay image search: your eBay developer keys (Client ID and Client Secret) stay in this browser's extension storage.
-      $('imgSearchToggle').hidden = false;
-      $('imgSearchToggle').addEventListener('click', () => { $('imgSearchBox').hidden = !$('imgSearchBox').hidden; });
-      const showKeys = app => {
-        ebayKeys = !!(app && app.id && app.secret);
-        ebayKeyTag = ebayKeys ? app.id.slice(-6) + app.secret.length : ''; ebayKeysBad = false;
-        $('ebayId').value = ''; $('ebaySecret').value = '';
-        $('ebayId').placeholder = ebayKeys ? 'Saved (…' + app.id.slice(-4) + ')' : 'Client ID (App ID)';
-        $('ebaySecret').placeholder = ebayKeys ? 'Saved' : 'Client Secret (Cert ID)';
-        $('ebayKeysOff').hidden = !ebayKeys;
-        $('imgSearchToggle').textContent = ebayKeys ? 'eBay image search: on' : 'eBay image search';
-        $('imgSearchStatus').textContent = ebayKeys ? 'On. Each auction\'s first photo is searched on eBay once to name the card.' : 'Off. Cards are named from the post and the text on the photo.';
-      };
-      chrome.storage.local.get('settings').then(({ settings }) => { showKeys(settings && settings.ebayApp); photoIdQueue(); });
-      $('imgSearchForm').addEventListener('submit', async e => {
-        e.preventDefault();
-        let id = $('ebayId').value.trim(), secret = $('ebaySecret').value.trim();
-        if (!id || !secret) { $('imgSearchStatus').textContent = 'Enter both the Client ID and the Client Secret.'; return; }
-        // The App ID looks like "Name-App-PRD-1a2b…", the Cert ID like "PRD-1a2b…": swap them if they went in the wrong boxes.
-        if (/^PRD-/i.test(id) && /-PRD-/i.test(secret)) [id, secret] = [secret, id];
-        if (/SBX/i.test(id + secret)) { $('imgSearchStatus').textContent = 'These are Sandbox keys (they contain "SBX"). Use the Production keyset instead.'; return; }
-        await saveSetting({ ebayApp: { id, secret } }); showKeys({ id, secret }); photoIdQueue();
-      });
-      $('ebayKeysOff').addEventListener('click', async () => { await saveSetting({ ebayApp: null }); showKeys(null); });
+      // eBay image search was removed: forget any eBay keys saved for it.
+      chrome.storage.local.get('settings').then(({ settings }) => { if (settings && settings.ebayApp) saveSetting({ ebayApp: null }); photoIdQueue(); });
       const showMe = st => {
         myName = (st && (st.myName || st.myNameAuto)) || '';
         $('meToggle').hidden = false;
