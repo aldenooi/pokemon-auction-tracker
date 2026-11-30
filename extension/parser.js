@@ -121,7 +121,8 @@
     const text = postLines.join('\n');
     let block = '';
     let idx = postLines.findIndex(l => /auction\s*(ends?|ending|closes|closing|finish)/i.test(l));
-    if (idx < 0) idx = postLines.findIndex(l => /\b(ends?|ending|closes|closing)\b/i.test(l));
+    if (idx < 0) idx = postLines.findIndex(l => /\b(ends?|ending|closes|closing|finish(?:es|ing)?)\b/i.test(l));
+    if (idx < 0) idx = postLines.findIndex(l => /^\s*[⏰🕒⏱⌛⏳]/u.test(l) && findTime(l));
     if (idx >= 0) block = postLines.slice(idx, idx + 4).join(' ');
     const zone = findZone(block) || findZone(text) || ZONES.QLD;
     const time = findTime(block) || findTime(text);
@@ -130,10 +131,12 @@
       const local = new Date(now.getTime() + zoneOffset(zone, now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) * 60000);
       date = { y: local.getUTCFullYear(), m: local.getUTCMonth(), d: local.getUTCDate() };
     }
-    if (!date || !time) return { endsAt: null, zone: zone.label, assumedZone: !findZone(text) };
+    if (!date || !time) return { endsAt: null, zone: zone.label, assumedZone: !findZone(text), endFromSection: idx >= 0 };
     const off = zoneOffset(zone, date.y, date.m, date.d);
     const utc = Date.UTC(date.y, date.m, date.d, time.h, time.min) - off * 60000;
-    return { endsAt: new Date(utc).toISOString(), zone: zone.label, offsetMin: off, assumedZone: !findZone(text) };
+    // Did the time and date come from the "ends" part of the post, or from somewhere else in it?
+    const endFromSection = idx >= 0 && !!findTime(block) && (!!findDate(block, now, true) || /tonight|today|same\s*day/i.test(block));
+    return { endsAt: new Date(utc).toISOString(), zone: zone.label, offsetMin: off, assumedZone: !findZone(text), endFromSection };
   }
 
   // A comment counts as a bid when it is basically just a dollar amount.
@@ -142,7 +145,7 @@
   function bidAmount(comment) {
     const c = String(comment)
       .replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}️‍]/gu, ' ')
-      .replace(/^\s*(?:@\S+\s+)?(?:(?:new\s+)?bid(?:ding)?|i'?ll\s+(?:go|bid)|go|offer)\s*[:\-]?\s*/i, '')
+      .replace(/^\s*(?:@\S+\s+)?(?:(?:(?:new\s+)?bid(?:ding)?|i'?ll\s+(?:go|bid)|go|offer)\s*[:\-]?\s*)?/i, '')
       .replace(/\s+/g, ' ').trim();
     const m = c.match(/^\$?\s*(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?\s*(k)?\s*\$?(?:\s*(?:aud|bid|please|pls|plz|thanks|thank you|ty|thx|for me|here))*\s*[!.]*$/i);
     if (!m) return null;
@@ -167,11 +170,16 @@
     return comments;
   }
 
-  const NOISE = /\b(mint|condition|huge|same\s*day|auction|ends?|tonight|today|qld|nsw|vic|time|starting|start|bid|no\s*reserve|reserve|graded|slab|gem|pristine|beautiful|stunning|rare|!+)\b/gi;
+  const NOISE = /\b(mint|condition|huge|same\s*day|auction|ends?|tonight|today|qld|nsw|vic|time|starting|start|bid|no\s*reserve|reserve|graded|slab|gem|pristine|beautiful|stunning|(?<!(?:secret|ultra|hyper|illustration|special|art|holo|double|shiny|amazing|radiant)\s)rare|!+)\b/gi;
   const clean = s => s.replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}️‍]/gu, ' ').replace(/\s+/g, ' ').trim();
 
   // Lines that are auction housekeeping rather than what's being sold.
   const BOILER = /auction|\bends?\b|\bhours?\b|tonight|finish|anti\s*-?\s*snipe|beware|scam|enjoy|reserve|approved|admin|trusted|\bvip\b|member|condition|postage|\bpost\b|payment|paypal|pay\s*id|\bgns\b|g\s*&\s*s|increment|bidding|\brules?\b|minimum|\bmin\b|\bstep\b|\bbids?\b|^#|insurance|tracked|mailer|envelope|messaging|confidence|\blegend\b|read all|posting out|to pay|failing|failure|removal|\bqld\b|\bnsw\b|\bvic\b|\bwa\b|\bsa\b|\d{1,2}[\/.]\d{1,2}[\/.]\d{2,4}|\d\s*(am|pm)\b|see (more|less|pictures)|as shown|^\s*(standard|express|registered|regular|parcel|signature)\b|\bexpress\b.*\d|\bstandard\b.*\d|shipping|pick\s*-?\s*up|\bcollection only\b|\bcollect from\b|\$\s*\d|please see|see (the )?(photos?|pics?|pictures?|images?)|photos? (for|of)\b|pics? (for|of)\b|·|^\d+\s*(m|h|d|w|mins?|hrs?)$/i;
+  // "Raw - pack fresh, NM", "Mint, centred, no whitening", "Sealed in original packaging": how it looks, not what it is.
+  const CONDITION_LINE = /^(raw|nm|near\s*mint|mint|lp|mp|hp|dmg|damaged|light(ly)?\s*play(ed)?|played|pack\s*fresh|fresh|sealed|factory\s*sealed|pulled|centr?ed|centering|centred|perfect|no\s*whitening|minor|small|slight|ungraded|english|japanese|eng|jpn)\b/i;
+  // A line of chat ("Great box to rip for a PSA 10 Moonbreon!", "Will close when I get home") rather than a name.
+  const isSentence = t => (t.match(/\b(to|for|a|my|i|it|this|from|when|will|get|just|your|you|was|is|are|have|has)\b/gi) || []).length >= 2;
+  const stripLeadIn = t => t.replace(/^\s*(?:\d{1,2}[.)]\s+|(?:i'?m\s+)?(?:selling|auctioning|listing)\s+(?:my|a|an|this|off)?\s*|up for (?:grabs|auction)\s*(?:is|:|-)?\s*(?:my|a|an|this|the)?\s*|for auction\s*[:\-]?\s*)/i, '');
   const SEPARATOR = /^[\s_\-.=*~•·]*$/;
   const PUBLISHER = /^(wizards of the coast|wotc|the pok[eé]mon company|pok[eé]mon tcg|pok[eé]mon)$/i;
 
@@ -187,10 +195,12 @@
       if (SEPARATOR.test(l.text) || BOILER.test(l.text)) { if (picked.length) break; continue; }
       if (PUBLISHER.test(l.text)) continue;
       if (picked.length && /^\d+\s*x\b/i.test(l.text)) break;
+      if (picked.length && (CONDITION_LINE.test(l.text) || isSentence(l.text))) break;
+      if (cardNumber(l.text)) return stripLeadIn(l.text); // "Umbreon VMAX 215/203 Evolving Skies" names the card by itself
       picked.push(l.text);
       if (picked.length >= 4) break;
     }
-    return picked.join(' ');
+    return stripLeadIn(picked.join(' '));
   }
 
   // "Pokémon – Reshiram", "Set: Legendary Treasures", "Card Number – RC22/RC25": a details list.
@@ -229,7 +239,11 @@
       source = clean(parts.find(p => p.includes(g[0])) || line).replace(/^(?:.{0,30}?\b)?auction\b(?:\s*(?:lot|#|no\.?)\s*\d+)?\s*[-–:|]\s*/i, '');
     }
     else source = f.name || titleFromBlocks(postLines);
-    let name = source.replace(g ? g[0] : '', ' ').replace(/(?:^|\s)#?(?:[A-Z]{1,4})?\d{1,3}\s*\/\s*(?:[A-Z]{1,4})?\d{1,3}(?=\s|$)/gi, ' ').replace(/[:–\-|]+/g, ' ').replace(NOISE, ' ').replace(/[^\w\s'.#/&é-]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (g && !f.name) {
+      const rest = clean(source.replace(g[0], ' ')).replace(NOISE, ' ').replace(/\b(slab(bed)?|perfect|centr?ed|centering|centred|graded|raw|nm|condition)\b|[^\w\s]/gi, ' ').trim();
+      if (!rest) source = titleFromBlocks(postLines.map(l => l.includes(g[0]) ? '' : l).filter(Boolean));
+    }
+    let name = source.replace(g ? g[0] : '', ' ').replace(/(?:^|\s)#?(?:[A-Z]{1,4})?\d{1,3}\s*\/\s*(?:[A-Z]{1,4})?\d{1,3}(?=\s|$)/gi, ' ').replace(/\b(?:SVP|SWSH|SM|XY|BW)\d{2,3}\b/gi, ' ').replace(/[:–\-|]+/g, ' ').replace(NOISE, ' ').replace(/[^\w\s'.#/&é-]/g, ' ').replace(/\s+/g, ' ').trim();
     name = titleCase(name);
     const setName = f.set ? titleCase(clean(f.set).replace(/\s*[–—-]\s*/g, ' ')) : '';
     return { grade, cardName: name, setName, detailNumber: f.number ? cardNumber(f.number) || f.number.toUpperCase() : '' };
@@ -245,7 +259,10 @@
       const step = /\bno min(imum)?\b/i.test(line) ? 1 : amounts[0];
       if (step == null) continue;
       const at = /\bno min(imum)?\b/i.test(line) ? amounts[0] : amounts[1];
-      if (at != null && /\b(up ?to|until|below|under|before|to)\b/i.test(line)) { out.incLow = step; out.incAt = at; }
+      if (at != null && /\b(up ?to|until|below|under|before|to)\b/i.test(line)) {
+        out.incLow = step; out.incAt = at;
+        if (amounts.length >= 3 && /\b(then|after|over|above|from|onwards?|beyond)\b|,/i.test(line)) out.incHigh = amounts[2];
+      }
       else if (at != null && /\b(after|from|over|above|onwards?|beyond)\b/i.test(line)) { out.incHigh = step; out.incAt = out.incAt ?? at; }
       else if (out.incLow == null) out.incLow = out.incHigh = step;
     }
@@ -273,7 +290,7 @@
 
   // Postage: the cheapest price listed in the postage section, skipping insurance amounts.
   function parsePostage(postLines) {
-    const start = postLines.findIndex(l => /postage|shipping|delivery/i.test(l));
+    const start = postLines.findIndex(l => /postage|shipping|delivery|^[^\w$]*post\b(?!ed|ing)|\bpost\s*[:\-–]?\s*\$/i.test(l));
     if (start < 0) return null;
     const prices = [];
     for (const l of postLines.slice(start, start + 8)) {
@@ -281,7 +298,11 @@
       if (/insur|STC|combined|optional|signature|extra cover|\+\s*\$/i.test(l)) continue;
       for (const m of l.matchAll(/\$\s*(\d[\d,]*(?:\.\d{2})?)/g)) prices.push(num(m[1]));
     }
-    if (/free\s*(post|shipping)/i.test(postLines.slice(start, start + 3).join(' ')) && !prices.length) return 0;
+    if (!prices.length && !/\+\s*\$|optional/i.test(postLines[start])) {
+      const first = postLines[start].match(/\$\s*(\d[\d,]*(?:\.\d{2})?)/);
+      if (first) prices.push(num(first[1]));
+    }
+    if (/free\s*(post|shipping)|(?:postage|post|shipping)\s*(?:is\s*)?(?:included|incl\.?)\b|incl(?:\.|uding|udes)?\s*(?:postage|shipping)/i.test(postLines.slice(start, start + 3).join(' ')) && !prices.length) return 0;
     return prices.length ? Math.min(...prices) : null;
   }
 
@@ -306,9 +327,10 @@
     const top = bids.reduce((a, b) => (!a || b.amount > a.amount ? b : a), null);
 
     let reserve = null, hasReserve = null;
-    if (/no\s*reserve|nr\b|\$1\s*nr/i.test(postText)) hasReserve = false;
+    if (/no\s*reserve|nr\b|\$1\s*nr|\b(?:reserve|res)\s*[:\-–]?\s*(?:none|nil|n\/a|no|\$?0(?![\d.,]))\b/i.test(postText)) hasReserve = false;
     else {
-      const r = parseMoney(postText, /reserve[^\d\n$]{0,20}\$?\s*(\d[\d,]*)/i);
+      // "Reserve: $400", "res $100", or the amount first: "$150 reserve".
+      const r = parseMoney(postText, /\b(?:reserve|res)\b[^\d\n$]{0,20}\$?\s*(\d[\d,]*)/i) ?? parseMoney(postText, /\$\s*(\d[\d,]*)\s*reserve\b/i);
       // Some group templates write the reserve as a money-bag line on its own: "$0💰" or "💰 $50".
       const bag = postText.match(/^\s*(?:💰\s*)?\$\s*(\d[\d,]*(?:\.\d+)?)\s*(?:💰)\s*$|^\s*💰\s*\$\s*(\d[\d,]*(?:\.\d+)?)\s*$/m);
       if (r != null) { reserve = r; hasReserve = true; }
@@ -319,12 +341,12 @@
     const card = parseCard(postLines);
     card.cardNumber = card.detailNumber || cardNumber(postText);
     delete card.detailNumber;
-    return {
+    const out = {
       title: clean(postLines[0] || ''),
       ...card,
       postage: parsePostage(postLines),
-      startBid: parseMoney(postText, /(?:start(?:ing)?(?:\s*bid)?|\bsb)\s*[:\-@]?\s*\$\s*(\d[\d,]*)/i),
-      buyNow: parseMoney(postText, /(?:buy\s*now|\bbin)\s*[:\-@]?\s*\$\s*(\d[\d,]*)/i),
+      startBid: parseMoney(postText, /(?:start(?:s|ing)?(?:\s*(?:bid|price|at|from))*|opening\s*bid|\bsb)\s*[:\-@]?\s*\$\s*(\d[\d,]*)/i),
+      buyNow: parseMoney(postText, /(?:buy\s*(?:it\s*)?now|\bbin)\s*[:\-@]?\s*\$\s*(\d[\d,]*)/i),
       hasReserve, reserve,
       antiSnipe: /anti[\s-]*snipe/i.test(postText),
       ...antiSnipeRule(postText),
@@ -336,6 +358,28 @@
       bids,
       commentCount: comments.length,
     };
+    out.warnings = warningsFor(out, postText, now);
+    return out;
+  }
+
+  // Things worth a second look before trusting the numbers. The parser reads posts by rules, so a
+  // template it hasn't seen can fool it; these flag the cases where a wrong read is most likely.
+  function warningsFor(r, postText, now) {
+    const w = [], add = (code, message) => w.push({ code, message });
+    if (!r.endsAt) add('ends', 'No end time found in the post');
+    else {
+      if (r.assumedZone) add('zone', 'Time zone not stated, assumed QLD');
+      if (!r.endFromSection) add('end-guess', 'End time pieced together from outside the "ends" line');
+      const t = Date.parse(r.endsAt);
+      if (t < now.getTime() - 86400e3) add('end-past', 'End time is in the past');
+      else if (t > now.getTime() + 45 * 86400e3) add('end-far', 'End time is more than 45 days away');
+    }
+    if (!r.cardName) add('card', 'No card name found');
+    if (r.hasReserve === false && /reserve[^\n$]{0,20}\$\s*[1-9]/i.test(postText)) add('reserve', 'Post says both "no reserve" and a reserve amount');
+    if (r.buyNow != null && ((r.startBid != null && r.startBid > r.buyNow) || (r.reserve != null && r.reserve > r.buyNow))) add('prices', 'Start or reserve is above the buy-now price');
+    const amounts = (r.bids || []).map(b => b.amount).sort((x, y) => y - x);
+    if (amounts.length >= 2 && amounts[0] > 5 * amounts[1] && amounts[0] - amounts[1] > 50) add('bid-jump', `Top bid $${amounts[0]} is far above the next one ($${amounts[1]}), check it is a real bid`);
+    return w;
   }
 
   // The number printed bottom right of a card: "RC22/RC25", "113/114", "TG05/TG30", "SV107", "#113".
@@ -349,7 +393,7 @@
         const lettered = /[a-z]/i.test(m[1] + m[2]);
         if (lettered || (+m[2] >= 13 && +m[1] <= 999)) return (m[1] + '/' + m[2]).toUpperCase();
       }
-      const h = line.match(/#\s*((?:[A-Z]{1,4})?\d{1,3})\b/i) || line.match(/\b((?:SV|SWSH|SM|XY|BW|TG|GG|RC|SVP)\d{2,3})\b/i);
+      const h = line.match(/\b((?:SVP|SWSH|SV|SM|XY|BW|TG|GG|RC)\d{2,3})\b/i) || line.match(/(?<!(?:auction|lot|no\.?|post|listing)\s*)#\s*((?:[A-Z]{1,4})?\d{1,3})\b/i);
       if (h) return h[1].toUpperCase();
     }
     return '';
