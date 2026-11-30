@@ -304,5 +304,288 @@
     "reserve": "none",
     "postage": 0,
     "ends": "2026-10-31T11:00:00.000Z"
+  },
+  "101-real-mario-hanafuda-x3.txt": {
+    "now": "2026-11-30T04:40:00Z",
+    "card": "3x Mario Hanafuda",
+    "grade": "PSA 10",
+    "reserve": "none",
+    "ends": "2026-11-30T11:00:00.000Z",
+    "postage": 15,
+    "incLow": 1,
+    "incAt": 50,
+    "incHigh": 5,
+    "antiSnipe": true
+  },
+  "102-real-lugia-raw.txt": {
+    "now": "2026-11-30T04:40:00Z",
+    "card": "Lugia 30th Celebrations",
+    "reserve": "none",
+    "ends": "2026-11-30T09:00:00.000Z",
+    "postage": 15
+  },
+  "103-real-pc-etb-3-of-3.txt": {
+    "now": "2026-11-30T04:40:00Z",
+    "card": "Pokemon Center Delta Reign ETB",
+    "number": "",
+    "reserve": "none",
+    "ends": "2026-11-30T11:30:00.000Z"
+  },
+  "104-real-duskull-reserve-blank.txt": {
+    "now": "2026-11-30T04:40:00Z",
+    "card": "Misaligned Duskull Master Ball",
+    "ends": "2026-11-30T10:30:00.000Z",
+    "postage": 7,
+    "incLow": 1,
+    "incAt": 50,
+    "incHigh": 5,
+    "warns": [
+      "reserve-unknown"
+    ]
+  },
+  "105-real-charizard-reserve-equals-0.txt": {
+    "now": "2026-11-30T04:40:00Z",
+    "card": "Evolutions Holo Charizard",
+    "reserve": "none",
+    "ends": "2026-11-30T11:30:00.000Z",
+    "postage": 11,
+    "incLow": 1,
+    "incAt": 50,
+    "incHigh": 5
+  },
+  "106-real-bgs-pack-24h-time.txt": {
+    "now": "2026-11-30T04:40:00Z",
+    "grade": "BGS 8.5",
+    "reserve": "none",
+    "ends": "2026-11-30T09:30:00.000Z",
+    "postage": 8.5
+  },
+  "107-real-sealed-lot-one-zone.txt": {
+    "now": "2026-11-30T04:40:00Z",
+    "reserve": "none",
+    "ends": "2026-11-30T10:00:00.000Z",
+    "postage": 18
+  },
+  "108-real-etb-cases-long-text.txt": {
+    "now": "2026-11-30T04:40:00Z",
+    "reserve": "none",
+    "ends": "2026-11-30T08:30:00.000Z",
+    "postage": 20
+  },
+  "109-real-mlp-boxes-reserve-0-line.txt": {
+    "now": "2026-11-30T04:40:00Z",
+    "reserve": "none",
+    "ends": "2026-11-30T10:00:00.000Z",
+    "postage": 23
+  },
+  "110-real-display-0-reserve.txt": {
+    "now": "2026-11-30T04:40:00Z",
+    "reserve": "none",
+    "ends": "2026-11-30T11:00:00.000Z",
+    "postage": 20
+  },
+  "111-real-sports-bundle-notables.txt": {
+    "now": "2026-11-30T04:40:00Z",
+    "grade": "",
+    "number": "",
+    "reserve": "none",
+    "ends": "2026-11-30T11:00:00.000Z",
+    "postage": 14
+  },
+  "112-real-one-piece-robin-states-in-full.txt": {
+    "now": "2026-11-30T04:40:00Z",
+    "number": "OP18-031",
+    "reserve": "none",
+    "ends": "2026-11-30T10:30:00.000Z",
+    "postage": 14,
+    "incLow": 1,
+    "incAt": 50,
+    "incHigh": 5
+  },
+  "113-real-binder-express-addon.txt": {
+    "now": "2026-11-30T04:40:00Z",
+    "reserve": "none",
+    "ends": "2026-11-30T11:00:00.000Z",
+    "postage": 15
+  },
+  "114-real-dp13-pack-no-dollar-postage.txt": {
+    "now": "2026-11-30T04:40:00Z",
+    "number": "",
+    "reserve": "none",
+    "ends": "2026-11-30T10:35:00.000Z",
+    "postage": 12.5
+  },
+  "115-real-no-res.txt": {
+    "now": "2026-11-30T04:40:00Z",
+    "card": "1x Op Heroines Gift Collection",
+    "reserve": "none",
+    "ends": "2026-11-30T11:30:00.000Z",
+    "postage": 20
+  },
+  "116-real-eevee-psa9-wa-wrong.txt": {
+    "now": "2026-11-30T04:40:00Z",
+    "card": "Eevee",
+    "grade": "PSA 9",
+    "reserve": "none",
+    "ends": "2026-11-30T10:45:00.000Z",
+    "postage": 12
+  },
+  "117-real-etb-case-1k-reserve.txt": {
+    "now": "2026-11-30T04:40:00Z",
+    "card": "Delta Reign ETB Sealed Case",
+    "reserve": 1000,
+    "ends": "2026-11-30T10:00:00.000Z",
+    "postage": 30
+  },
+  "118-real-mimikyu-time-in-title.txt": {
+    "now": "2026-11-30T04:40:00Z",
+    "card": "Team Rockets Mimikyu",
+    "grade": "PSA 10",
+    "reserve": "none",
+    "ends": "2026-11-30T10:45:00.000Z"
+  },
+  "119-real-one-piece-3-slab-lot.txt": {
+    "now": "2026-11-30T04:40:00Z",
+    "grade": "PSA 10",
+    "reserve": "none",
+    "ends": "2026-11-30T10:30:00.000Z",
+    "postage": 14,
+    "incLow": 1,
+    "incAt": 50,
+    "incHigh": 5
+  },
+  "120-real-shanks-details-list.txt": {
+    "now": "2026-11-30T04:40:00Z",
+    "number": "OP17-022",
+    "reserve": "none",
+    "ends": "2026-11-30T10:00:00.000Z",
+    "postage": 8
+  },
+  "121-real-rayquaza-lone-price.txt": {
+    "now": "2026-11-30T04:40:00Z",
+    "ends": "2026-11-30T10:30:00.000Z",
+    "postage": 12,
+    "warns": [
+      "lone-price"
+    ]
+  },
+  "122-real-magazines-no-dollar-increments.txt": {
+    "now": "2026-11-30T04:40:00Z",
+    "card": "PSA Magazines X 9",
+    "reserve": "none",
+    "ends": "2026-11-30T09:30:00.000Z",
+    "postage": 18,
+    "incLow": 1,
+    "incAt": 50,
+    "incHigh": 5
+  },
+  "123-real-postage-paid-later.txt": {
+    "now": "2026-11-30T04:40:00Z",
+    "reserve": "none",
+    "ends": "2026-11-30T07:00:00.000Z",
+    "postage": null
+  },
+  "124-real-free-regular-post.txt": {
+    "now": "2026-11-30T04:40:00Z",
+    "grade": "PSA 9",
+    "reserve": "none",
+    "ends": "2026-11-30T06:00:00.000Z",
+    "postage": 0
+  },
+  "125-real-states-disagree.txt": {
+    "now": "2026-11-30T04:40:00Z",
+    "card": "Custom Dlr Shiny Mega Rayquaza",
+    "reserve": "none",
+    "ends": "2026-11-30T11:30:00.000Z",
+    "postage": 7
+  },
+  "126-real-no-am-pm.txt": {
+    "now": "2026-11-30T04:40:00Z",
+    "reserve": "none",
+    "ends": "2026-11-30T11:30:00.000Z",
+    "postage": 20,
+    "warns": [
+      "ampm"
+    ]
+  },
+  "127-real-sticker-rush-time-words.txt": {
+    "now": "2026-11-30T04:40:00Z",
+    "reserve": "none",
+    "ends": "2026-11-30T11:00:00.000Z",
+    "postage": 12
+  },
+  "128-real-victini-31-november.txt": {
+    "now": "2026-11-30T04:40:00Z",
+    "reserve": 550,
+    "postage": 25,
+    "warns": [
+      "bad-date"
+    ]
+  },
+  "129-real-three-increment-tiers-no-antisnipe.txt": {
+    "now": "2026-11-30T04:40:00Z",
+    "reserve": "none",
+    "ends": "2026-11-30T11:00:00.000Z",
+    "postage": 12,
+    "incLow": 1,
+    "incAt": 50,
+    "incHigh": 5,
+    "antiSnipe": false
+  },
+  "130-real-gyarados-manic-monday.txt": {
+    "now": "2026-11-30T04:40:00Z",
+    "card": "Gyarados XY Evolutions",
+    "grade": "PSA 9",
+    "reserve": "none",
+    "ends": "2026-11-30T11:00:00.000Z"
+  },
+  "131-real-riolu-psa10-japanese.txt": {
+    "now": "2026-11-30T04:40:00Z",
+    "number": "201/172",
+    "grade": "PSA 10",
+    "reserve": "none",
+    "ends": "2026-11-30T11:00:00.000Z",
+    "postage": 12
+  },
+  "132-real-mewtwo-old-typo.txt": {
+    "now": "2026-11-30T04:40:00Z",
+    "number": "103/108",
+    "grade": "PSA 9",
+    "reserve": "none",
+    "ends": "2026-11-30T11:30:00.000Z",
+    "postage": 8
+  },
+  "133-real-slowking-collection-in-set.txt": {
+    "now": "2026-11-30T04:40:00Z",
+    "card": "1ST Ed Slowking Holo",
+    "number": "039/070",
+    "grade": "PSA 8",
+    "reserve": "none",
+    "ends": "2026-11-30T11:30:00.000Z"
+  },
+  "134-real-pikachu-finishes-today.txt": {
+    "now": "2026-11-30T04:40:00Z",
+    "number": "276/217",
+    "reserve": "none",
+    "ends": "2026-11-30T10:00:00.000Z",
+    "postage": 15
+  },
+  "135-real-yugioh-display-11pm.txt": {
+    "now": "2026-11-30T04:40:00Z",
+    "reserve": "none",
+    "ends": "2026-11-30T12:00:00.000Z",
+    "postage": 25
+  },
+  "136-real-amazing-lot.txt": {
+    "now": "2026-11-30T04:40:00Z",
+    "reserve": "none",
+    "ends": "2026-11-30T10:30:00.000Z",
+    "postage": 12
+  },
+  "137-real-op18-packs-time-next-line.txt": {
+    "now": "2026-11-30T04:40:00Z",
+    "reserve": "none",
+    "ends": "2026-11-30T10:30:00.000Z",
+    "postage": 10
   }
 }

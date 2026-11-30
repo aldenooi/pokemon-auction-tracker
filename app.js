@@ -1020,7 +1020,7 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
     }
     if (parsed.endsAt && !edited.endsAt) { out.endsAt = parsed.endsAt; out.zone = parsed.zone; }
     // Reads the parser isn't sure of, minus the ones already fixed by hand.
-    const fixedBy = { ends: 'endsAt', zone: 'endsAt', 'end-guess': 'endsAt', 'end-past': 'endsAt', 'end-far': 'endsAt', card: 'cardName', reserve: 'reserve', prices: 'reserve' };
+    const fixedBy = { ends: 'endsAt', zone: 'endsAt', 'end-guess': 'endsAt', 'end-past': 'endsAt', 'end-far': 'endsAt', 'zones-disagree': 'endsAt', ampm: 'endsAt', 'bad-date': 'endsAt', card: 'cardName', reserve: 'reserve', 'reserve-unknown': 'reserve', 'lone-price': 'reserve', prices: 'reserve' };
     out.parseWarnings = (parsed.warnings || []).filter(w => !edited[fixedBy[w.code]] && !(w.code === 'ends' && a.fromSaved) && w.code !== 'end-past' && w.code !== 'bid-jump');
     // A title as long as a sentence is post text, not an item name (usually a whole lot with no
     // single card named): it's shown as "Lot #1", "Lot #2"… instead. Numbers are given after all cards are read.
