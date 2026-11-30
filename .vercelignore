@@ -5,3 +5,5 @@ sample.txt
 *.py
 *.sh
 *.zip
+README.md
+.gitignore
