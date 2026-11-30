@@ -239,6 +239,8 @@ Reply`;
   const money = v => v == null || isNaN(v) ? '—' : '$' + Number(v).toLocaleString('en-AU', { maximumFractionDigits: 2 });
   const numOrNull = v => { const n = parseFloat(String(v ?? '').replace(/[$,\s]/g, '')); return isNaN(n) ? null : n; };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // Links built from saved auction data only ever point at a web page (never javascript: or data:).
+  const safeHref = u => { const t = String(u ?? '').trim(); return esc(/^https?:\/\//i.test(t) ? t : '#'); };
   const zoneOf = label => P.ZONES[label] || P.ZONES.QLD;
 
   // datetime-local value (wall clock in the post's zone) <-> ISO instant
@@ -386,7 +388,7 @@ function countdownText(iso) {
       `Average of the remaining ${m.kept.length}: ${money(m.average)}.`,
       q > 1 ? `This lot has ${q} items, so the market value is ${money(m.average)} × ${q} = ${money(m.average * q)}.` : '',
     ].filter(Boolean).join(' ');
-    const list = m.used.map(x => `<li${m.dropped.includes(x) ? ' class="dropped"' : ''}>${x.t ? shortDate(x.t) : '?'} · ${money(x.price)} · ${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title || 'listing')}</a>` : esc(x.title || '')}</li>`).join('');
+    const list = m.used.map(x => `<li${m.dropped.includes(x) ? ' class="dropped"' : ''}>${x.t ? shortDate(x.t) : '?'} · ${money(x.price)} · ${x.url ? `<a href="${safeHref(x.url)}" target="_blank" rel="noopener">${esc(x.title || 'listing')}</a>` : esc(x.title || '')}</li>`).join('');
     return `<span class="hint">eBay AU average <strong>${money(m.average)}</strong>${total} · ${m.count} sales, ${span}</span>
       <details class="how"><summary>How this was worked out</summary><p class="hint">${how}</p><ol class="sales">${list}</ol></details>`;
   }
@@ -779,9 +781,9 @@ function countdownText(iso) {
     const p = pcPrice(a);
     const q = qtyOf(a);
     const all = Object.entries(pc.prices).map(([l, v]) => `${esc(l)} US${money(v)}`).join(' · ');
-    if (!p) return `<span class="hint">PriceCharting has no ${esc(a.grade || 'ungraded')} price for <a href="${esc(pc.url)}" target="_blank" rel="noopener">${esc(pc.name)}</a>. ${all}</span>`;
+    if (!p) return `<span class="hint">PriceCharting has no ${esc(a.grade || 'ungraded')} price for <a href="${safeHref(pc.url)}" target="_blank" rel="noopener">${esc(pc.name)}</a>. ${all}</span>`;
     return `<span class="hint">PriceCharting <strong>${money(p.aud)}</strong>${q > 1 ? ` × ${q} = <strong>${money(p.aud * q)}</strong>` : ''} · ${esc(p.label)}</span>
-      <details class="how"><summary>How this was worked out</summary><p class="hint">Matched <a href="${esc(pc.url)}" target="_blank" rel="noopener">${esc(pc.name)}${pc.set ? ' (' + esc(pc.set) + ')' : ''}</a> on PriceCharting, searched as "${esc(pc.query)}". Its ${esc(p.label)} price is US${money(p.usd)}, which is ${money(p.aud)} at ${esc(audRateNote || `US$1 = A$${p.rate.toFixed(2)}`)}.${q > 1 ? ` This lot has ${q} items, so ${money(p.aud)} × ${q} = ${money(p.aud * q)}.` : ''} PriceCharting's price is its average of recent sold listings for that exact product and grade. Checked ${esc(ago(pc.checkedAt))}.</p><p class="hint">All its prices: ${all}</p></details>`;
+      <details class="how"><summary>How this was worked out</summary><p class="hint">Matched <a href="${safeHref(pc.url)}" target="_blank" rel="noopener">${esc(pc.name)}${pc.set ? ' (' + esc(pc.set) + ')' : ''}</a> on PriceCharting, searched as "${esc(pc.query)}". Its ${esc(p.label)} price is US${money(p.usd)}, which is ${money(p.aud)} at ${esc(audRateNote || `US$1 = A$${p.rate.toFixed(2)}`)}.${q > 1 ? ` This lot has ${q} items, so ${money(p.aud)} × ${q} = ${money(p.aud * q)}.` : ''} PriceCharting's price is its average of recent sold listings for that exact product and grade. Checked ${esc(ago(pc.checkedAt))}.</p><p class="hint">All its prices: ${all}</p></details>`;
   }
   function renderCard(a) {
     const cd = countdownText(endOf(a));
@@ -793,11 +795,11 @@ function countdownText(iso) {
     const fillColor = v.cls === 'good' ? 'var(--good)' : v.cls === 'bad' ? 'var(--bad)' : 'var(--warn)';
     const market = marketPrice(a);
     const auto = a.ebayAuto || {};
-    const autoText = auto.average ? `eBay AU average ${money(auto.average)} from the last ${auto.count} sold` : auto.price ? `${auto.currency === 'USD' ? 'No Australian sales. eBay US: US' : 'eBay'} ${money(auto.price)}${auto.soldDate ? ', sold ' + esc(auto.soldDate) : ''}${auto.count > 1 ? ` · median of last ${auto.count}: ${money(auto.median)}` : ''}${auto.title ? `<br>Latest match: ${auto.itemUrl ? `<a href="${esc(auto.itemUrl)}" target="_blank" rel="noopener">${esc(auto.title)}</a>` : esc(auto.title)}` : ''}` :
+    const autoText = auto.average ? `eBay AU average ${money(auto.average)} from the last ${auto.count} sold` : auto.price ? `${auto.currency === 'USD' ? 'No Australian sales. eBay US: US' : 'eBay'} ${money(auto.price)}${auto.soldDate ? ', sold ' + esc(auto.soldDate) : ''}${auto.count > 1 ? ` · median of last ${auto.count}: ${money(auto.median)}` : ''}${auto.title ? `<br>Latest match: ${auto.itemUrl ? `<a href="${safeHref(auto.itemUrl)}" target="_blank" rel="noopener">${esc(auto.title)}</a>` : esc(auto.title)}` : ''}` :
 auto.status === 'none' ? 'No matching eBay AU sales found. Try other search words, then open eBay AU sold again.' : inExtension ? 'Click "eBay AU sold ↗" below to see the average. It only gets saved here once you\'ve opened it.' : '';
     const pics = photos(a);
     return `
-    <article class="slab${cd.ended ? ' ended' : ''}" data-id="${a.id}">
+    <article class="slab${cd.ended ? ' ended' : ''}" data-id="${esc(a.id)}">
       <div class="label">
         <span class="name">${esc(a.cardName || a.title || 'Untitled auction')}${a.cardNumber ? ` <small class="cardno">${esc(a.cardNumber)}</small>` : ''}${a.setName ? `<small class="setname">${esc(a.setName)}</small>` : ''}</span>
         <span class="label-end"><span class="grade">${esc(a.grade || '')}</span><button type="button" class="x" data-act="remove-now" aria-label="Remove ${esc(a.cardName || 'auction')}" title="Remove">✕</button></span>
@@ -822,7 +824,7 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
           ${a.antiSnipe ? `<dt>Anti-snipe</dt><dd>+${a.antiSnipeMins || 5} min for bids in the last ${a.antiSnipeWindow || a.antiSnipeMins || 5} min</dd>` : ''}
         </dl>
         <div class="ends">
-          <span class="countdown${cd.soon ? ' soon' : ''}" data-ends="${endOf(a) || ''}">${cd.text}</span>
+          <span class="countdown${cd.soon ? ' soon' : ''}" data-ends="${esc(endOf(a) || '')}">${cd.text}</span>
           <span class="when">${endOf(a) ? esc(localTimeText(endOf(a))) + (a.extendedTo && localTimeText(a.endsAt) !== localTimeText(endOf(a)) ? `<br><small>Anti-snipe extended (was ${esc(localTimeText(a.endsAt).replace(/^.*,\s*(?=[^,]*$)/, ''))})</small>` : '') : ''}</span>
         </div>
         ${(a.parseWarnings || []).length ? `<p class="hint check">Double-check: ${a.parseWarnings.map(w => esc(w.message)).join('; ')}. Fix details if it's wrong.</p>` : ''}
@@ -838,9 +840,9 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
           ${a.cardNumber && (a.ebayAuto?.sales || []).length && !ebayMarket(a) ? `<span class="hint">None of the ${(a.ebayAuto.sales || []).length} eBay AU sales were card ${esc(a.cardNumber)}. Open "eBay AU sold" again: the search now includes the number.</span>` : ''}
           ${!a.wholeLot && !a.multi && a.ebaySold == null ? `<div class="src-switch">Price from <button type="button" data-act="src-ebay" aria-pressed="${a.priceSource !== 'pc'}">eBay AU</button><button type="button" data-act="src-pc" aria-pressed="${a.priceSource === 'pc'}">PriceCharting</button></div>` : ''}
           ${a.wholeLot && a.ebaySold == null ? `<span class="hint">A whole lot with no single card named, so there's no eBay or PriceCharting price to compare. Type a market value in Fix details if you have one.</span>` : ''}
-          ${a.multi && a.items ? `<div class="items">${a.items.map((it, i) => { const ia = itemAuction(a, i), m = ebayMarket(ia); return `<div class="hint">${i + 1}. <strong>${esc(it.name)}</strong>${it.set ? ` · ${esc(it.set)} ${esc(it.number)}` : ''}${it.guessed ? ' <small>(set not certain from the picture)</small>' : ''}<br>${m ? `eBay AU average <strong>${money(m.average)}</strong> · ${m.count} sale${m.count === 1 ? '' : 's'}` : 'No eBay AU price yet'} · <a href="${esc(marketLinks(ia)[0][1])}" target="_blank" rel="noopener">eBay AU sold ↗</a></div>`; }).join('')}${multiMarket(a).average != null ? `<div class="hint">Market for all ${a.items.length}: <strong>${money(multiMarket(a).average)}</strong></div>` : `<div class="hint">Open "eBay AU sold" for each card once; the total market price is the sum of them.</div>`}</div>` : ''}
+          ${a.multi && a.items ? `<div class="items">${a.items.map((it, i) => { const ia = itemAuction(a, i), m = ebayMarket(ia); return `<div class="hint">${i + 1}. <strong>${esc(it.name)}</strong>${it.set ? ` · ${esc(it.set)} ${esc(it.number)}` : ''}${it.guessed ? ' <small>(set not certain from the picture)</small>' : ''}<br>${m ? `eBay AU average <strong>${money(m.average)}</strong> · ${m.count} sale${m.count === 1 ? '' : 's'}` : 'No eBay AU price yet'} · <a href="${safeHref(marketLinks(ia)[0][1])}" target="_blank" rel="noopener">eBay AU sold ↗</a></div>`; }).join('')}${multiMarket(a).average != null ? `<div class="hint">Market for all ${a.items.length}: <strong>${money(multiMarket(a).average)}</strong></div>` : `<div class="hint">Open "eBay AU sold" for each card once; the total market price is the sum of them.</div>`}</div>` : ''}
           ${a.multi ? '' : a.wholeLot ? '' : a.priceSource === 'pc' ? pcExplain(a) : `${ebayMarket(a) ? ebayExplain(a) : autoText && !pcPrice(a) ? `<span class="hint">${autoText}</span>` : ''}${auto.checkedAt ? `<span class="hint">eBay checked ${esc(ago(auto.checkedAt))}</span>` : ''}${ebayMarket(a) ? '' : pcExplain(a)}`}
-          <div class="links">${/\/posts\/\d+/.test(a.postUrl || '') ? `<a href="${esc(a.postUrl)}" target="_blank" rel="noopener">Facebook post ↗</a>` : ''}${(a.wholeLot || a.multi ? [] : marketLinks(a)).concat(photos(a)[0] && /^https?:/.test(photos(a)[0]) ? [['Image search', lensUrl(photos(a)[0])]] : []).map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${t} ↗</a>`).join('')}</div>
+          <div class="links">${/\/posts\/\d+/.test(a.postUrl || '') ? `<a href="${safeHref(a.postUrl)}" target="_blank" rel="noopener">Facebook post ↗</a>` : ''}${(a.wholeLot || a.multi ? [] : marketLinks(a)).concat(photos(a)[0] && /^https?:/.test(photos(a)[0]) ? [['Image search', lensUrl(photos(a)[0])]] : []).map(([t, u]) => `<a href="${safeHref(u)}" target="_blank" rel="noopener">${t} ↗</a>`).join('')}</div>
         </div>
         <details>
           <summary>Fix details</summary>
@@ -851,11 +853,11 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
             <label>Grade<input data-field="grade" value="${esc(a.grade || '')}" placeholder="PSA 10"></label>
             <label>Set<input data-field="setName" value="${esc(a.setName || '')}" placeholder="Legendary Treasures"></label>
             <label>Card number<input data-field="cardNumber" value="${esc(a.cardNumber || '')}" placeholder="RC22/RC25"></label>
-            <label>Current bid $<input data-field="currentBid" inputmode="decimal" value="${a.currentBid ?? ''}"></label>
-            <label>Reserve $<input data-field="reserve" inputmode="decimal" value="${a.reserve ?? ''}" placeholder="${a.hasReserve === false ? 'No reserve' : ''}"></label>
+            <label>Current bid $<input data-field="currentBid" inputmode="decimal" value="${esc(a.currentBid ?? '')}"></label>
+            <label>Reserve $<input data-field="reserve" inputmode="decimal" value="${esc(a.reserve ?? '')}" placeholder="${a.hasReserve === false ? 'No reserve' : ''}"></label>
             <label>Ends<input data-field="ends" type="datetime-local" value="${isoToWall(a.endsAt, a.zone || 'QLD')}"></label>
-            <label>Quantity in lot<input data-field="qty" inputmode="numeric" value="${a.qty > 1 ? a.qty : ''}" placeholder="1"></label>
-            <label>Market value $<input data-field="marketValue" inputmode="decimal" value="${a.ebaySold ?? ''}" placeholder="PriceCharting / eBay"></label>
+            <label>Quantity in lot<input data-field="qty" inputmode="numeric" value="${a.qty > 1 ? esc(a.qty) : ''}" placeholder="1"></label>
+            <label>Market value $<input data-field="marketValue" inputmode="decimal" value="${esc(a.ebaySold ?? '')}" placeholder="PriceCharting / eBay"></label>
             <label style="grid-column:1/-1">eBay search words<input data-field="ebayQuery" value="${esc(ebayQuery(a))}"></label>
             <label style="grid-column:1/-1">PriceCharting search words<input data-field="pcQuery" value="${esc(pcQuery(a))}"></label>
             <label>Time zone<select data-field="zone">${ZONE_CHOICES.map(([z, t]) => `<option value="${z}"${(a.zone || 'QLD') === z ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
@@ -880,11 +882,11 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
   function renderFoundRow(a) {
     const cd = countdownText(endOf(a));
     const v = verdict(a);
-    return `<div class="found-row" data-id="${a.id}">
+    return `<div class="found-row" data-id="${esc(a.id)}">
       <div class="thumb">${photos(a)[0] ? `<img src="${esc(photos(a)[0])}" alt="">` : ''}</div>
       <div class="found-main">
         <strong>${esc(a.cardName || a.title || 'Untitled auction')}${a.grade ? ' · ' + esc(a.grade) : ''}</strong>
-        <span class="hint">${money(a.currentBid ?? a.startBid)}${a.seller ? ' · ' + esc(a.seller) : ''} · <span class="countdown" data-ends="${endOf(a) || ''}">${cd.text}</span>${a.postUrl ? ` · <a href="${esc(a.postUrl)}" target="_blank" rel="noopener">post ↗</a>` : ''}</span>
+        <span class="hint">${money(a.currentBid ?? a.startBid)}${a.seller ? ' · ' + esc(a.seller) : ''} · <span class="countdown" data-ends="${esc(endOf(a) || '')}">${cd.text}</span>${a.postUrl ? ` · <a href="${safeHref(a.postUrl)}" target="_blank" rel="noopener">post ↗</a>` : ''}</span>
         <span class="pill ${v.cls}">${v.text}</span>
       </div>
       <div class="row">
@@ -929,8 +931,8 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
       const pic = photos(a)[0];
       const title = esc(a.cardName || 'Untitled auction') + (a.cardNumber ? ` <small class="hint">${esc(a.cardNumber)}</small>` : '');
       return `<tr>
-        <td><div class="under-item" data-id="${a.id}"><div class="thumb">${pic ? `<img src="${esc(pic)}" alt="View photos" data-act="zoom" data-i="0" role="button">` : ''}</div>
-          <span>${/\/posts\/\d+/.test(a.postUrl || '') ? `<a href="${esc(a.postUrl)}" target="_blank" rel="noopener">${title}</a>` : title}${a.grade ? ' · ' + esc(a.grade) : ''}</span></div></td>
+        <td><div class="under-item" data-id="${esc(a.id)}"><div class="thumb">${pic ? `<img src="${esc(pic)}" alt="View photos" data-act="zoom" data-i="0" role="button">` : ''}</div>
+          <span>${/\/posts\/\d+/.test(a.postUrl || '') ? `<a href="${safeHref(a.postUrl)}" target="_blank" rel="noopener">${title}</a>` : title}${a.grade ? ' · ' + esc(a.grade) : ''}</span></div></td>
         <td class="num">${bid == null ? '—' : money(bid)}<br><small class="hint">${a.bidCount || 0} bid${a.bidCount === 1 ? '' : 's'}</small></td>
         <td class="num">${avg ? money(avg) : '—'}</td>
         <td class="num">${result}</td>
@@ -950,15 +952,15 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
       .sort((x, y) => y.pct - x.pct);
     $('underList').innerHTML = rows.length ? rows.map(({ a, bid, avg, diff, pct }) => {
       const cd = countdownText(endOf(a));
-      const diffCell = diff == null ? (avg ? '' : `<a href="${esc(marketLinks(a)[0][1])}" target="_blank" rel="noopener">eBay AU sold ↗</a>`)
+      const diffCell = diff == null ? (avg ? '' : `<a href="${safeHref(marketLinks(a)[0][1])}" target="_blank" rel="noopener">eBay AU sold ↗</a>`)
         : `<span class="${diff >= 0 ? 'diff-good' : 'diff-bad'}">${diff >= 0 ? money(diff) + ' under' : money(-diff) + ' over'} (${Math.round(Math.abs(pct) * 100)}%)</span>`;
       return `<tr>
-        <td><div class="under-item" data-id="${a.id}"><div class="thumb">${photos(a)[0] ? `<img src="${esc(photos(a)[0])}" alt="View photos" data-act="zoom" data-i="0" role="button">` : ''}</div>
-          <span>${/\/posts\/\d+/.test(a.postUrl || '') ? `<a href="${esc(a.postUrl)}" target="_blank" rel="noopener">${esc(a.cardName || 'Untitled auction')}</a>` : esc(a.cardName || 'Untitled auction')}${a.grade ? ' · ' + esc(a.grade) : ''}</span></div></td>
+        <td><div class="under-item" data-id="${esc(a.id)}"><div class="thumb">${photos(a)[0] ? `<img src="${esc(photos(a)[0])}" alt="View photos" data-act="zoom" data-i="0" role="button">` : ''}</div>
+          <span>${/\/posts\/\d+/.test(a.postUrl || '') ? `<a href="${safeHref(a.postUrl)}" target="_blank" rel="noopener">${esc(a.cardName || 'Untitled auction')}</a>` : esc(a.cardName || 'Untitled auction')}${a.grade ? ' · ' + esc(a.grade) : ''}</span></div></td>
         <td class="num">${money(bid)}${a.currentBid == null && a.startBid == null ? '<br><small class="hint">no bids yet</small>' : ''}</td>
         <td class="num">${avg ? money(avg) + (qtyOf(a) > 1 && a.ebaySold == null ? `<br><small class="hint">${qtyOf(a)} × ${money(avg / qtyOf(a))}</small>` : '') : '—'}</td>
         <td class="num">${diffCell}</td>
-        <td class="num"><span class="countdown${cd.soon ? ' soon' : ''}" data-ends="${endOf(a) || ''}">${cd.text}</span></td>
+        <td class="num"><span class="countdown${cd.soon ? ' soon' : ''}" data-ends="${esc(endOf(a) || '')}">${cd.text}</span></td>
       </tr>`;
     }).join('') : `<tr><td colspan="5" class="hint">No live auctions are under market value right now.</td></tr>`;
   }
