@@ -1,5 +1,5 @@
 // The tracker page lives on the website, so it updates without reinstalling the extension.
-const SITE_URL = 'https://aldenooi.github.io/pokemon-auction-tracker/';
+const SITE_URL = 'https://bidmon.vercel.app/';
 const TRACKER_URL = SITE_URL + 'app.html';
 /* Background worker: saves the auctions you track, looks up eBay sold prices, and updates
    a tracked post when you ask it to. Nothing runs on a timer. */

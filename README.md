@@ -2,7 +2,7 @@
 
 A Chrome extension and web dashboard that tracks Pokémon card auctions run in Facebook groups and compares each live bid with what the same card recently sold for on eBay, so you can see at a glance which auctions are under market value.
 
-**Live dashboard:** https://aldenooi.github.io/pokemon-auction-tracker/
+**Live dashboard:** https://bidmon.vercel.app/ (copy on https://aldenooi.github.io/pokemon-auction-tracker/)
 
 ## The problem
 
@@ -68,7 +68,7 @@ Open `app.html` (or the live tracker) and paste a post with its comments. It is 
 
 The dashboard is a static site with no build step. Anyone can use it without the extension by pasting posts; everything stays in their browser.
 
-**Hosting on Vercel:** import this repo at vercel.com/new (Framework preset: Other, no build command, output directory `.`). `vercel.json` sets the headers and `.vercelignore` keeps the extension, tests and scripts out of the deployment. Every push to `main` redeploys. The extension connects to `https://pokemon-auction-tracker.vercel.app`; if Vercel gives the project another address, add it to the `site-bridge.js` match in `extension/manifest.json`. GitHub Pages (Settings → Pages → `main`, root) keeps working too.
+**Hosting on Vercel:** import this repo at vercel.com/new (Framework preset: Other, no build command, output directory `.`). `vercel.json` sets the headers and `.vercelignore` keeps the extension, tests and scripts out of the deployment. Every push to `main` redeploys. The site lives at `https://bidmon.vercel.app` (added under Project → Settings → Domains; `https://pokemon-auction-tracker.vercel.app` still works). The extension connects to both; if Vercel gives the project another address, add it to the `site-bridge.js` match in `extension/manifest.json`. GitHub Pages (Settings → Pages → `main`, root) keeps working too.
 
 The site can carry a donate button and Google AdSense ads. Both are set in [`site-config.js`](site-config.js) and stay hidden while their values are empty, and neither loads inside the extension's own dashboard page.
 

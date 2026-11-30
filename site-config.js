@@ -3,7 +3,7 @@
    Leave a value empty and that part stays hidden, so the site works fine before the accounts exist. */
 window.PAT_SITE = {
   // The website's address. The extension's built-in tracker page links back here for Home, Guide and Contact.
-  siteUrl: 'https://aldenooi.github.io/pokemon-auction-tracker/',
+  siteUrl: 'https://bidmon.vercel.app/',
 
   // Contact page email, and the text every email subject starts with.
   contactEmail: 'ooizhenzhe@gmail.com',

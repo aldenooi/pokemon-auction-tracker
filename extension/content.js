@@ -324,7 +324,7 @@
     return own != null ? own : G.isSupported(location.pathname);
   }
   // In a group the tracker isn't made for, say so once (until dismissed for that group).
-  const REQUEST_URL = 'https://aldenooi.github.io/pokemon-auction-tracker/contact.html#group';
+  const REQUEST_URL = 'https://bidmon.vercel.app/contact.html#group';
   function groupNotice() {
     const g = G && G.groupOf(location.pathname);
     const show = G && G.isSupported(location.pathname) === false;

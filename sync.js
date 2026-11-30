@@ -4,7 +4,7 @@
    id and scrambled bytes, so it can't read your auctions. Used by the extension's background worker
    (importScripts) and by the tracker page. */
 (function (root) {
-  const API = root.PAT_SYNC_API || 'https://pokemon-auction-tracker.vercel.app/api/sync';
+  const API = root.PAT_SYNC_API || 'https://bidmon.vercel.app/api/sync';
   const enc = new TextEncoder(), dec = new TextDecoder();
   const toB64 = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); };
   const fromB64 = str => Uint8Array.from(atob(str), c => c.charCodeAt(0));
