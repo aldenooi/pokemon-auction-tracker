@@ -480,8 +480,9 @@ function countdownText(iso) {
     const notes = [];
     if (parsed) {
       notes.push(`${f.bidCount} bid${f.bidCount === 1 ? '' : 's'} found in ${f.commentCount} comment${f.commentCount === 1 ? '' : 's'}`);
-      if (!f.endsAt) notes.push('no end time found');
-      else if (f.assumedZone) notes.push('time zone not stated, assumed QLD');
+      // The parser flags reads it isn't sure of, so they can be checked before saving.
+      for (const w of f.warnings || []) notes.push(w.message.charAt(0).toLowerCase() + w.message.slice(1));
+      if (window.PatGroups && benchUrl && PatGroups.isSupported(benchUrl) === false) notes.unshift(`This post is from a group the tracker isn't made for (it reads ${PatGroups.names}), so check every field`);
     }
     const same = parsed && findTracked($('raw').value, benchUrl);
     $('saveBtn').textContent = same ? 'Update bid' : 'Add to tracker';
@@ -855,6 +856,7 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
           <span class="countdown${cd.soon ? ' soon' : ''}" data-ends="${endOf(a) || ''}">${cd.text}</span>
           <span class="when">${endOf(a) ? esc(localTimeText(endOf(a))) + (a.extendedTo && localTimeText(a.endsAt) !== localTimeText(endOf(a)) ? `<br><small>Anti-snipe extended (was ${esc(localTimeText(a.endsAt).replace(/^.*,\s*(?=[^,]*$)/, ''))})</small>` : '') : ''}</span>
         </div>
+        ${(a.parseWarnings || []).length ? `<p class="hint check">Double-check: ${a.parseWarnings.map(w => esc(w.message)).join('; ')}. Fix details if it's wrong.</p>` : ''}
         ${a.fromSaved && !a.endsAt ? '<p class="hint">Added from your Facebook Saved folder. Its details fill in automatically, or as soon as you open the post on Facebook.</p>' : ''}
         <div class="market">
           
@@ -1018,6 +1020,10 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
       if (parsed[f] != null && parsed[f] !== '') out[f] = parsed[f];
     }
     if (parsed.endsAt && !edited.endsAt) { out.endsAt = parsed.endsAt; out.zone = parsed.zone; }
+    // Reads the parser isn't sure of, minus the ones already fixed by hand.
+    const fixedBy = { ends: 'endsAt', zone: 'endsAt', 'end-guess': 'endsAt', 'end-past': 'endsAt', 'end-far': 'endsAt', 'zones-disagree': 'endsAt', ampm: 'endsAt', 'bad-date': 'endsAt', card: 'cardName', reserve: 'reserve', 'reserve-unknown': 'reserve', 'lone-price': 'reserve', prices: 'reserve' };
+    out.parseWarnings = (parsed.warnings || []).filter(w => !edited[fixedBy[w.code]] && !(w.code === 'ends' && a.fromSaved) && w.code !== 'end-past' && w.code !== 'bid-jump');
+    if (window.PatGroups && a.postUrl && PatGroups.isSupported(a.postUrl) === false) out.parseWarnings.unshift({ code: 'group', message: `It's from a group the tracker isn't made for (it reads ${PatGroups.names})` });
     // A title as long as a sentence is post text, not an item name (usually a whole lot with no
     // single card named): it's shown as "Lot #1", "Lot #2"… instead. Numbers are given after all cards are read.
     out.wholeLot = !edited.cardName && !out.cardNumber && !out.grade && ((out.cardName || '').length > 70 || (out.cardName || '').split(/\s+/).length > 10 || /^Auction by /.test(out.cardName || ''));

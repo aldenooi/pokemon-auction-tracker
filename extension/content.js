@@ -314,8 +314,38 @@
 
   const LOOKS_LIKE_AUCTION = /auction|#auction|\bbids?\b|\bbidding\b|reserve|\bSB\b|starting\s*bid|anti\s*-?\s*snipe/i;
 
+  // Which group a post is from: its own link first (the groups feed mixes groups), then the page.
+  // null when it can't be told, which is treated as fine.
+  const G = window.PatGroups;
+  function groupOk(post) {
+    if (!G) return null;
+    const link = postLink(post);
+    const own = link && G.isSupported(link.url);
+    return own != null ? own : G.isSupported(location.pathname);
+  }
+  // In a group the tracker isn't made for, say so once (until dismissed for that group).
+  const REQUEST_URL = 'https://aldenooi.github.io/pokemon-auction-tracker/contact.html#group';
+  function groupNotice() {
+    const g = G && G.groupOf(location.pathname);
+    const show = G && G.isSupported(location.pathname) === false;
+    let box = document.getElementById('pat-group');
+    let hidden = false; try { hidden = sessionStorage.getItem('patGroupHidden:' + g) === '1'; } catch {}
+    if (!show || hidden) { box?.remove(); return; }
+    if (box && box.dataset.group === g) return;
+    box?.remove();
+    box = document.createElement('div');
+    box.id = 'pat-group'; box.dataset.group = g;
+    box.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:99999;background:#141a2b;color:#fff;padding:12px 14px;border-radius:10px;font:500 14px/1.4 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:360px;display:grid;gap:8px';
+    box.innerHTML = `<strong>Pokémon Auction Tracker doesn't support this group yet</strong>
+      <span>It's made for ${G.names}, and other groups write their posts differently, so it could read the wrong price or end time. Tracking is off here.</span>
+      <span style="display:flex;gap:8px;flex-wrap:wrap"><a href="${REQUEST_URL}" target="_blank" rel="noopener" style="${BTN}background:#c8202f;text-decoration:none">Ask for this group</a><button type="button" style="${BTN}background:#59607a">OK</button></span>`;
+    box.querySelector('button').addEventListener('click', () => { try { sessionStorage.setItem('patGroupHidden:' + g, '1'); } catch {} box.remove(); });
+    document.body.append(box);
+  }
+
   let lastMe = null;
   function scan() {
+    groupNotice();
     if (!location.pathname.startsWith('/groups/')) return; // Facebook changes pages without reloading
     // Your own name, from Facebook's "Comment as <your name>" box, so the tracker can tell when you're winning.
     const box = document.querySelector('[aria-label^="Comment as " i], [aria-placeholder^="Comment as " i], [placeholder^="Comment as " i]');
@@ -329,6 +359,8 @@
     for (const post of list) {
       const text = postText(post);
       const key = text && snapshotKey(post);
+      // Only groups the reader was trained on: a post from any other group gets no Track button.
+      if (text && groupOk(post) === false) { post.querySelector('.pat-bar')?.remove(); continue; }
       if (text && (LOOKS_LIKE_AUCTION.test(text) || tracked.has(key))) ensureBar(post);
       else post.querySelector('.pat-bar')?.remove();
       if (key && tracked.has(key) && postLink(post)) passiveUpdate(post, key); // only posts we can be sure are that auction
@@ -369,6 +401,7 @@
     if (msg.type !== 'context-track' || !lastRightClick) return;
     const post = posts().find(p => p.contains(lastRightClick)) || lastRightClick.closest('[role="article"]:not([aria-label^="Comment by"])');
     if (!post) return;
+    if (groupOk(post) === false) { try { sessionStorage.removeItem('patGroupHidden:' + G.groupOf(location.pathname)); } catch {} groupNotice(); return; }
     const more = seeMore(post);
     if (more) more.click();
     setTimeout(() => { tracked.add(send(post, true)); document.querySelectorAll('.pat-bar').forEach(paintBar); }, more ? 700 : 0);
@@ -415,6 +448,7 @@
       const url = m ? `https://www.facebook.com/groups/${m[1]}/posts/${m[2]}/` : null;
       if (!m) { const mm = h.match(/multi_permalinks=(\d+)/) || h.match(/[?&]story_fbid=(\d+|pfbid\w+)/); if (mm) m = [null, null, mm[1]]; }
       if (!m || out.has(m[2])) continue;
+      if (m[1] && G && G.isSupported(m[1]) === false) continue; // saved from a group the tracker isn't made for
       // The saved item around the link: climb while it still holds only this one post.
       const POSTLINK = 'a[href*="/posts/"], a[href*="/permalink/"], a[href*="story_fbid"], a[href*="multi_permalinks"]';
       let box = a; for (let i = 0; i < 6 && box.parentElement && box.parentElement.querySelectorAll(POSTLINK).length <= 1 && box.parentElement.getAttribute('role') !== 'main'; i++) box = box.parentElement;
