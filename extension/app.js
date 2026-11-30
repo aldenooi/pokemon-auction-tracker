@@ -564,7 +564,7 @@ function countdownText(iso) {
 
   /* ---------- connecting a phone (on the laptop) ---------- */
   function setupPhonePanel() {
-    const site = (window.PAT_SITE && PAT_SITE.siteUrl) || 'https://aldenooi.github.io/pokemon-auction-tracker/';
+    const site = (window.PAT_SITE && PAT_SITE.siteUrl) || 'https://bidmon.vercel.app/';
     $('phoneBox').hidden = false;
     const show = ps => {
       const on = !!(ps && PatSync.validSecret(ps.secret));
