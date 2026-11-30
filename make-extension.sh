@@ -1,7 +1,7 @@
 #!/bin/sh
 # Copies the shared tracker page into the Chrome extension folder.
 cd "$(dirname "$0")"
-cp parser.js sync.js app.js bridge.js site-config.js site.js theme.js themes.css extension/
+cp parser.js groups.js sync.js app.js bridge.js site-config.js site.js theme.js themes.css extension/
 mkdir -p extension/vendor && cp vendor/qrcode.js extension/vendor/
 cp app.html extension/dashboard.html
 cp manifest.webmanifest extension/

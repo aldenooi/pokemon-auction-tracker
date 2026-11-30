@@ -3,7 +3,7 @@ const SITE_URL = 'https://aldenooi.github.io/pokemon-auction-tracker/';
 const TRACKER_URL = SITE_URL + 'app.html';
 /* Background worker: saves the auctions you track, looks up eBay sold prices, and updates
    a tracked post when you ask it to. Nothing runs on a timer. */
-importScripts('parser.js', 'ebay.js', 'fbjson.js', 'sync.js');
+importScripts('parser.js', 'groups.js', 'ebay.js', 'fbjson.js', 'sync.js');
 const P = self.AuctionParser;
 const E = self.EbaySold;
 
@@ -23,6 +23,8 @@ async function settings() {
 /* ---------- posts seen on Facebook ---------- */
 async function onAuctionSeen(p, fromTabId, track) {
   if (!p.postUrl) p = { ...p, postUrl: null };
+  // Posts from groups the reader wasn't made for aren't tracked (they can be read wrong).
+  if (track && self.PatGroups && self.PatGroups.isSupported(p.postUrl) === false) return;
   // Read the post on its own, and the bids straight from the comments, so nothing in the post
   // (like a "·" in the header) can be mistaken for where the comments start.
   const raw = p.text;
@@ -245,6 +247,7 @@ async function trackSaved(posts) {
   const ids = (await chrome.storage.local.get('savedIds')).savedIds || {};
   for (const s of posts) {
     if (!/^(\d+|pfbid\w+)$/.test(s.id)) continue;
+    if (s.groupId && self.PatGroups && self.PatGroups.isSupported(s.groupId) === false) continue;
     if (/^pfbid/.test(s.id) && ids[s.id] && (ids[s.id] !== 'unread' || s.background)) continue;
     const before = await getAuction(s.id);
     if (before && (before.dismissed || before.tracked !== false)) continue; // already tracked, or you removed it

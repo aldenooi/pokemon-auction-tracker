@@ -482,6 +482,7 @@ function countdownText(iso) {
       notes.push(`${f.bidCount} bid${f.bidCount === 1 ? '' : 's'} found in ${f.commentCount} comment${f.commentCount === 1 ? '' : 's'}`);
       // The parser flags reads it isn't sure of, so they can be checked before saving.
       for (const w of f.warnings || []) notes.push(w.message.charAt(0).toLowerCase() + w.message.slice(1));
+      if (window.PatGroups && benchUrl && PatGroups.isSupported(benchUrl) === false) notes.unshift(`This post is from a group the tracker isn't made for (it reads ${PatGroups.names}), so check every field`);
     }
     const same = parsed && findTracked($('raw').value, benchUrl);
     $('saveBtn').textContent = same ? 'Update bid' : 'Add to tracker';
@@ -1022,6 +1023,7 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
     // Reads the parser isn't sure of, minus the ones already fixed by hand.
     const fixedBy = { ends: 'endsAt', zone: 'endsAt', 'end-guess': 'endsAt', 'end-past': 'endsAt', 'end-far': 'endsAt', 'zones-disagree': 'endsAt', ampm: 'endsAt', 'bad-date': 'endsAt', card: 'cardName', reserve: 'reserve', 'reserve-unknown': 'reserve', 'lone-price': 'reserve', prices: 'reserve' };
     out.parseWarnings = (parsed.warnings || []).filter(w => !edited[fixedBy[w.code]] && !(w.code === 'ends' && a.fromSaved) && w.code !== 'end-past' && w.code !== 'bid-jump');
+    if (window.PatGroups && a.postUrl && PatGroups.isSupported(a.postUrl) === false) out.parseWarnings.unshift({ code: 'group', message: `It's from a group the tracker isn't made for (it reads ${PatGroups.names})` });
     // A title as long as a sentence is post text, not an item name (usually a whole lot with no
     // single card named): it's shown as "Lot #1", "Lot #2"… instead. Numbers are given after all cards are read.
     out.wholeLot = !edited.cardName && !out.cardNumber && !out.grade && ((out.cardName || '').length > 70 || (out.cardName || '').split(/\s+/).length > 10 || /^Auction by /.test(out.cardName || ''));

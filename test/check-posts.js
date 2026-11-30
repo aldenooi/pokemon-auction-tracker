@@ -28,5 +28,11 @@ for (const [c, want] of Object.entries(bids)) {
   const got = P.bidAmount(c);
   if (got !== want) { bad++; console.log('✗ bid', JSON.stringify(c), `got ${got}, want ${want}`); }
 }
+// Only the groups the reader was trained on are tracked.
+const G = require('../groups.js');
+for (const [url, want] of [['https://www.facebook.com/groups/pokemonauctionsaustralia/posts/1/', true], ['https://www.facebook.com/groups/909226947184696/posts/2/', true],
+  ['https://www.facebook.com/groups/pokemoncardsau/posts/3/', false], ['/groups/feed/', null], ['', null]]) {
+  if (G.isSupported(url) !== want) { bad++; console.log('✗ group', url, `got ${G.isSupported(url)}, want ${want}`); }
+}
 console.log(bad ? `${bad} failing` : `all ${Object.keys(expected).length} posts and ${Object.keys(bids).length} bid comments pass`);
 process.exitCode = bad ? 1 : 0;
