@@ -15,7 +15,7 @@
     if (tried !== PAGE_VERSION) { try { sessionStorage.setItem('patFresh', PAGE_VERSION); } catch {} location.replace(location.pathname + (location.search ? location.search + '&' : '?') + 'fresh=' + Date.now() + location.hash); return; }
   }
   const ZONE_CHOICES = [
-    ['QLD', 'QLD (AEST, no daylight saving)'],
+    ['QLD', 'QLD'],
     ['NSW', 'NSW / ACT'],
     ['VIC', 'VIC'],
     ['TAS', 'TAS'],
