@@ -410,6 +410,8 @@ function countdownText(iso) {
   }
 
   // The number as sellers write it in eBay titles: "RC22" for lettered numbers, "113/114" otherwise.
+  // Sealed product, lots and other things that aren't one card: no card number to look for.
+  const notACard = a => !!a.wholeLot || /\b(etb|elite trainer|booster|box|bundle|tin|collection|pack|sealed|blister|case|display|lot|binder|bulk|cards|sleeves?|playmat|deck)\b|\b\d+\s*x\b|\bx\s*\d+\b/i.test(a.cardName || '');
   // A single card (graded or with a card number), rather than sealed product like an ETB or booster box.
   const isSingleCard = a => !!(a.grade || a.cardNumber) && !/\b(etb|elite trainer|booster|box|bundle|tin|collection box|case|pack|sealed)\b/i.test(a.cardName || '');
   // eBay titles of graded copies: used to keep raw and graded sales apart.
@@ -834,7 +836,7 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
           ${v.ratio != null ? `<div class="bar" title="Line marks the market price"><i style="width:${fill}%;background:${fillColor}"></i><b></b></div>
 ` : ''}
           ${a.photoNameOnly ? `<span class="hint">Name read from the photo: <strong>${esc(a.cardName)}</strong>. Set and number not found yet.</span>` : ''}
-          ${!a.photoUsed && !a.multi && a.photoId && !(a.edited || {}).cardName && !a.cardNumber ? `<span class="hint">Card number not found from the photo${a.photoId.status === 'error' ? (/answered 5\d\d|unavailable/.test(a.photoId.error || '') ? ' (the card lists are down right now; it tries again in 15 minutes)' : ` (${esc(a.photoId.error)})`) : a.photoId.note ? `: ${esc(a.photoId.note)}` : a.photoId.ebayNote && !/refused the keys|not allowed/.test(a.photoId.ebayNote) ? ` (eBay: ${esc(a.photoId.ebayNote)})` : ''}. Type it in Fix details if you know it.</span>` : ''}
+          ${!a.photoUsed && !a.multi && !notACard(a) && a.photoId && !(a.edited || {}).cardName && !a.cardNumber ? `<span class="hint">Card number not found from the photo${a.photoId.status === 'error' ? (/answered 5\d\d|unavailable/.test(a.photoId.error || '') ? ' (the card lists are down right now; it tries again in 15 minutes)' : ` (${esc(a.photoId.error)})`) : a.photoId.note ? `: ${esc(a.photoId.note)}` : a.photoId.ebayNote && !/refused the keys|not allowed/.test(a.photoId.ebayNote) ? ` (eBay: ${esc(a.photoId.ebayNote)})` : ''}. Type it in Fix details if you know it.</span>` : ''}
           ${a.photoUsed ? `<span class="hint">${a.photoId.source === 'ebay' ? 'From eBay image search' : a.photoId.source === 'slab' ? `Read from the ${esc(a.photoId.slab ? a.photoId.slab.grader : 'grading')} label in the photo` : a.photoId.source === 'picture' ? (a.photoId.guessed ? `Closest picture match (of ${a.photoId.matches} ${esc(a.photoId.pokemon)} cards, not certain)` : `Matched by picture (of ${a.photoId.matches} ${esc(a.photoId.pokemon)} cards)`) : a.photoId.guessed ? `Best match (${a.photoId.matches} ${esc(a.photoId.rarity)} cards of this Pokémon, newest picked)` : 'From the photo'}: <strong>${esc(a.photoId.name)}</strong>${a.setName || a.cardNumber ? ' · ' + esc(a.setName || '') + ' ' + esc(a.cardNumber ? hashNo(a.cardNumber) : '') : ''}. Wrong? Fix it in Fix details.</span>` : ''}
           ${a.gradeFromPhoto ? `<span class="hint">Graded <strong>${esc(a.grade)}</strong>, read from the slab label in the photo, so prices are for ${esc(a.grade)} copies. Wrong? Fix it in Fix details.</span>` : ''}
           ${a.ebaySold != null ? `<span class="hint">Market value <strong>${money(a.ebaySold)}</strong> (typed in Fix details)</span>` : ''}
