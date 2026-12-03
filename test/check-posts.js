@@ -30,7 +30,7 @@ for (const [c, want] of Object.entries(bids)) {
 }
 // Only the groups the reader was trained on are tracked.
 const G = require('../groups.js');
-for (const [url, want] of [['https://www.facebook.com/groups/pokemonauctionsaustralia/posts/1/', true], ['https://www.facebook.com/groups/909226947184696/posts/2/', true],
+for (const [url, want] of [['https://www.facebook.com/groups/pokemonauctionsaustralia/posts/1/', true], ['https://www.facebook.com/groups/4724686894233910/posts/2/', true], ['https://www.facebook.com/groups/909226947184696/posts/2/', false],
   ['https://www.facebook.com/groups/pokemoncardsau/posts/3/', false], ['/groups/feed/', null], ['', null]]) {
   if (G.isSupported(url) !== want) { bad++; console.log('✗ group', url, `got ${G.isSupported(url)}, want ${want}`); }
 }

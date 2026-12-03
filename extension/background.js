@@ -23,8 +23,8 @@ async function settings() {
 /* ---------- posts seen on Facebook ---------- */
 async function onAuctionSeen(p, fromTabId, track) {
   if (!p.postUrl) p = { ...p, postUrl: null };
-  // Posts from groups the reader wasn't made for aren't tracked (they can be read wrong).
-  if (track && self.PatGroups && self.PatGroups.isSupported(p.postUrl) === false) return;
+  // Posts from other groups never get a Track button (content.js checks the group by address and by name),
+  // so a post that arrives here was already checked.
   // Read the post on its own, and the bids straight from the comments, so nothing in the post
   // (like a "·" in the header) can be mistaken for where the comments start.
   const raw = p.text;

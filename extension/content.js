@@ -317,17 +317,30 @@
   // Which group a post is from: its own link first (the groups feed mixes groups), then the page.
   // null when it can't be told, which is treated as fine.
   const G = window.PatGroups;
+  // On a supported group's own page (by its address or its name in the page title), every post is from it.
+  function pageOk() {
+    if (!G) return null;
+    const byPath = G.isSupported(location.pathname);
+    if (byPath === null) return null;
+    return byPath || (/\/groups\/[^/]+\/?(?:$|[?#]|posts|permalink|buy_sell|discussion)/.test(location.pathname) && !!G.byName(document.title));
+  }
   function groupOk(post) {
     if (!G) return null;
+    if (pageOk()) return true;
     const link = postLink(post);
     const own = link && G.isSupported(link.url);
-    return own != null ? own : G.isSupported(location.pathname);
+    if (own === false) {
+      // The groups feed names each post's group in a link: trust the name if the number isn't listed.
+      const g = G.groupOf(link.url);
+      for (const a of post.querySelectorAll('a[href*="/groups/"]')) if (G.groupOf(a.href) === g && G.byName(a.textContent)) return true;
+    }
+    return own != null ? own : pageOk();
   }
   // In a group the tracker isn't made for, say so once (until dismissed for that group).
   const REQUEST_URL = 'https://bidmon.vercel.app/contact.html#group';
   function groupNotice() {
     const g = G && G.groupOf(location.pathname);
-    const show = G && G.isSupported(location.pathname) === false;
+    const show = G && pageOk() === false;
     let box = document.getElementById('pat-group');
     let hidden = false; try { hidden = sessionStorage.getItem('patGroupHidden:' + g) === '1'; } catch {}
     if (!show || hidden) { box?.remove(); return; }
