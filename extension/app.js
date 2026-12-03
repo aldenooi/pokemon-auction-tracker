@@ -318,7 +318,7 @@ function countdownText(iso) {
   const multiMarket = a => { const each = a.items.map((_, i) => ebayMarket(itemAuction(a, i))); return each.every(Boolean) ? { average: each.reduce((t, x) => t + x.average, 0), each } : { average: null, each }; };
   const marketSource = a => {
     if (a.ebaySold != null) return 'typed';
-    if (a.multi && a.items) return multiMarket(a).average != null ? 'multi' : null;
+    if (a.multi) return null; // several cards: no one market price to compare with
     if (a.wholeLot) return null;
     if (a.priceSource === 'pc') return pcPrice(a) ? 'pc' : null;
     return ebayMarket(a) ? 'ebay' : pcPrice(a) ? 'pc' : null;
@@ -344,7 +344,7 @@ function countdownText(iso) {
   const soldLink = u => /\/itm\//.test(u) && !/nordt=/.test(u) ? u + (u.includes('?') ? '&' : '?') + 'nordt=true&orig_cvip=true' : u;
   function ebayMarket(a) {
     const auto = a.ebayAuto || {};
-    let all = (auto.sales || []).filter(s => s.currency !== 'USD' && s.price > 0).map(s => ({ ...s, t: Date.parse(s.soldDate) || null }));
+    let all = (auto.sales || []).filter(s => s.currency !== 'USD' && s.price > 0).map(s => ({ ...s, title: String(s.title || '').replace(/\s*Opens in a new (window or tab|tab or window)\s*$/i, ''), t: Date.parse(s.soldDate) || null }));
     // Only sold listings: one saved without a sold date was a live listing on the page (older extension versions kept them).
     if (all.some(s => s.t)) all = all.filter(s => s.t);
     // Only sales of this exact card, when its number is known (eBay also lists near matches).
@@ -355,6 +355,11 @@ function countdownText(iso) {
     if (gm) sales = sales.filter(s => new RegExp(`\\b${gm[1]}\\s*${gm[2].replace('.', '\\.')}(?![\\d.])`, 'i').test(s.title || ''));
     else if (isSingleCard(a)) sales = sales.filter(s => !GRADED_TITLE.test(s.title || ''));
     const otherGrade = before - sales.length;
+    // Sealed product: only the same kind (a booster box's average leaves out ETBs, bundles and packs).
+    const kind = !isSingleCard(a) && productKind(a.cardName);
+    const beforeKind = sales.length;
+    if (kind) sales = sales.filter(s => productKind(s.title) === kind);
+    const otherKind = beforeKind - sales.length;
     // Searched as one item (a lot's price is one item's times the quantity): leave out lots and bundles ("3 ETBs total", "x2", "bundle"), which inflate the average.
     const beforeLots = sales.length;
     sales = sales.filter(s => !LOT_TITLE.test(s.title || '') && !lotQty(s.title || ''));
@@ -371,7 +376,7 @@ function countdownText(iso) {
     const kept = byPrice.length >= 5 ? byPrice.slice(1, -1) : byPrice;
     const average = Math.round(kept.reduce((t, x) => t + x.price, 0) / kept.length);
     const times = used.map(x => x.t).filter(Boolean);
-    return { average, used, kept, dropped, days, otherCards: all.length - sales.length - otherGrade - lots, otherGrade, lots, older: sales.length - pool.length, skipped: pool.length - used.length,
+    return { average, used, kept, dropped, days, otherCards: all.length - sales.length - otherGrade - otherKind - lots, otherGrade, otherKind, kind, lots, older: sales.length - pool.length, skipped: pool.length - used.length,
       from: times.length ? Math.min(...times) : null, to: times.length ? Math.max(...times) : null, count: used.length };
   }
   const shortDate = t => new Date(t).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
@@ -385,6 +390,7 @@ function countdownText(iso) {
     const how = [
       m.days ? `Used the ${m.count} most recent eBay AU sales from the ${m.days} days before this auction was posted (${span}).` : `Fewer than 3 sales in the last year, so used all ${m.count} found (${span}).`,
       m.otherGrade ? `Left out ${m.otherGrade} ${a.grade ? `sale${m.otherGrade === 1 ? '' : 's'} that weren't ${esc(a.grade)}` : `graded sale${m.otherGrade === 1 ? '' : 's'} (this card is ungraded)`}.` : '',
+      m.otherKind ? `Left out ${m.otherKind} sale${m.otherKind === 1 ? '' : 's'} of other products (not a ${({ etb: 'Elite Trainer Box', bundle: 'booster bundle', case: 'booster case', box: 'booster box', tin: 'tin', blister: 'blister', collection: 'collection box', pack: 'pack' })[m.kind]}).` : '',
       m.lots ? `Left out ${m.lots} lot${m.lots === 1 ? '' : 's'} or bundle${m.lots === 1 ? '' : 's'} with more than one item.` : '',
       m.otherCards ? `Left out ${m.otherCards} sale${m.otherCards === 1 ? '' : 's'} of other cards (not ${esc(hashNo(a.cardNumber))}).` : '',
       m.older ? `Left out ${m.older} older sale${m.older === 1 ? '' : 's'}.` : '',
@@ -421,6 +427,19 @@ function countdownText(iso) {
   const isSingleCard = a => !!(a.grade || a.cardNumber) && !/\b(etb|elite trainer|booster|box|bundle|tin|collection box|case|pack|sealed)\b/i.test(a.cardName || '');
   // eBay titles of graded copies: used to keep raw and graded sales apart.
   const GRADED_TITLE = /\b(PSA|BGS|CGC|TAG|ACE|SGC|Beckett|graded|slab(bed)?)\b/i;
+  // Sealed product kinds, so a booster box is only compared with booster boxes (not ETBs, bundles or packs).
+  const productKind = t => {
+    t = String(t || '').toLowerCase();
+    if (/elite\s*trainer|\betbs?\b/.test(t)) return 'etb';
+    if (/booster\s*bundle|\bbundle\b/.test(t)) return 'bundle';
+    if (/\b(booster\s*)?case\b/.test(t)) return 'case';
+    if (/booster\s*box|\bdisplay\b|\bbb\b/.test(t)) return 'box';
+    if (/\btins?\b/.test(t)) return 'tin';
+    if (/blister/.test(t)) return 'blister';
+    if (/collection|premium|\bupc\b|\bbox\b/.test(t)) return 'collection';
+    if (/\b(booster\s*)?packs?\b|sleeved\s*booster/.test(t)) return 'pack';
+    return null;
+  };
   const LOT_TITLE = /\b(lot|bundle|bulk|joblot|job lot|set of \d+|\d+\s*(etbs|boxes|tins|packs|cards)|total|combo)\b|\b(and|&|\+)\s+\w+.*\b(etb|box)\b.*\b(etb|box)\b/i;
   const searchNo = n => !n ? '' : /[a-z]/i.test(n) ? n.split('/')[0] : n;
   // Card name plus its number; without a number, the set name narrows it down instead.
@@ -844,8 +863,7 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
           ${a.ebaySold != null ? `<span class="hint">Market value <strong>${money(a.ebaySold)}</strong> (typed in Fix details)</span>` : ''}
           ${a.cardNumber && (a.ebayAuto?.sales || []).length && !ebayMarket(a) ? `<span class="hint">None of the ${(a.ebayAuto.sales || []).length} eBay AU sales were card ${esc(hashNo(a.cardNumber))}. Open "eBay AU sold" again: the search now includes the number.</span>` : ''}
           ${!a.wholeLot && !a.multi && a.ebaySold == null ? `<div class="src-switch">Price from <button type="button" data-act="src-ebay" aria-pressed="${a.priceSource !== 'pc'}">eBay AU</button><button type="button" data-act="src-pc" aria-pressed="${a.priceSource === 'pc'}">PriceCharting</button></div>` : ''}
-          ${a.wholeLot && a.ebaySold == null ? `<span class="hint">A whole lot with no single card named, so there's no eBay or PriceCharting price to compare. Type a market value in Fix details if you have one.</span>` : ''}
-          ${a.multi && a.items ? `<div class="items">${a.items.map((it, i) => { const ia = itemAuction(a, i), m = ebayMarket(ia); return `<div class="hint">${i + 1}. <strong>${esc(it.name)}</strong>${it.set ? ` · ${esc(it.set)} ${esc(it.number)}` : ''}${it.guessed ? ' <small>(set not certain from the picture)</small>' : ''}<br>${m ? `eBay AU average <strong>${money(m.average)}</strong> · ${m.count} sale${m.count === 1 ? '' : 's'}` : 'No eBay AU price yet'} · <a href="${safeHref(marketLinks(ia)[0][1])}" target="_blank" rel="noopener">eBay AU sold ↗</a></div>`; }).join('')}${multiMarket(a).average != null ? `<div class="hint">Market for all ${a.items.length}: <strong>${money(multiMarket(a).average)}</strong></div>` : `<div class="hint">Open "eBay AU sold" for each card once; the total market price is the sum of them.</div>`}</div>` : ''}
+          ${(a.wholeLot || a.multi) && a.ebaySold == null ? `<span class="hint">No market price: this listing has more than one card.</span>` : ''}
           ${a.multi ? '' : a.wholeLot ? '' : a.priceSource === 'pc' ? pcExplain(a) : `${ebayMarket(a) ? ebayExplain(a) : autoText && !pcPrice(a) ? `<span class="hint">${autoText}</span>` : ''}${auto.checkedAt ? `<span class="hint">eBay checked ${esc(ago(auto.checkedAt))}</span>` : ''}${ebayMarket(a) ? '' : pcExplain(a)}`}
           <div class="links">${/\/posts\/\d+/.test(a.postUrl || '') ? `<a href="${safeHref(a.postUrl)}" target="_blank" rel="noopener">Facebook post ↗</a>` : ''}${(a.wholeLot || a.multi ? [] : marketLinks(a)).concat(photos(a)[0] && /^https?:/.test(photos(a)[0]) ? [['Image search', lensUrl(photos(a)[0])]] : []).map(([t, u]) => `<a href="${safeHref(u)}" target="_blank" rel="noopener">${t} ↗</a>`).join('')}</div>
         </div>
