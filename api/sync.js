@@ -3,8 +3,25 @@
 // locked in the browser before it arrives here (see sync.js), so this function can't read it.
 // Set up: Vercel project → Storage → add Upstash for Redis (free). That adds KV_REST_API_URL and
 // KV_REST_API_TOKEN (or UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN) to the project.
-const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+// Vercel can add a prefix to these names when the store is connected (STORAGE_KV_REST_API_URL…), so any
+// name ending the same way is accepted, as long as its matching token is there too.
+function findStore(env) {
+  const names = Object.keys(env).sort((a, b) => a.length - b.length);
+  for (const n of names) {
+    const m = /^(.*?)(KV_REST_API|UPSTASH_REDIS_REST|REDIS_REST)_URL$/.exec(n);
+    if (!m || !/^https:\/\//.test(env[n] || '')) continue;
+    const token = env[m[1] + m[2] + '_TOKEN'];
+    if (token) return { url: env[n].replace(/\/+$/, ''), token };
+  }
+  return null;
+}
+const FOUND = findStore(process.env);
+const URL_ = FOUND && FOUND.url;
+const TOKEN = FOUND && FOUND.token;
+// Why sync isn't working yet, in words the site owner can act on.
+const NOT_SET_UP = Object.keys(process.env).some(n => /REDIS_URL$/.test(n))
+  ? 'Phone sync isn\'t set up on this site yet: the connected database isn\'t an Upstash one (it has no REST address). Connect "Upstash for Redis" in the Vercel project\'s Storage tab and redeploy.'
+  : 'Phone sync isn\'t set up on this site yet: no database is connected. Connect "Upstash for Redis" in the Vercel project\'s Storage tab and redeploy.';
 const KEEP_SECONDS = 60 * 24 * 3600; // a laptop that stops syncing is forgotten after 60 days
 const MAX_STATE = 3_000_000, MAX_REQ = 20_000;
 // Rate limit: each internet address gets this many calls a minute. A laptop and a phone each call about
@@ -48,7 +65,7 @@ module.exports = async (req, res) => {
   // background worker on older Chrome, still get through: they're held back by the rate limit and the secret id).
   if (origin && !originAllowed(origin)) return send(403, { error: 'not allowed from this site' });
   if (req.method === 'OPTIONS') return res.status(204).end();
-  if (!URL_ || !TOKEN) return send(503, { error: 'Phone sync isn\'t set up on this site yet.' });
+  if (!URL_ || !TOKEN) return send(503, { error: NOT_SET_UP });
   const op = String(req.query.op || 'get'), id = String(req.query.id || '');
   if (!['get', 'put', 'req', 'take', 'del'].includes(op)) return send(400, { error: 'unknown op' });
   if (!/^[A-Za-z0-9_-]{32}$/.test(id)) return send(400, { error: 'bad id' });
