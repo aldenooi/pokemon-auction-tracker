@@ -17,6 +17,7 @@ Australian Pokémon collectors run thousands of auctions inside Facebook groups.
 - **Market price comparison.** Opens eBay AU sold listings and reads them through a content script, averaging the last 10 sales with the highest and lowest dropped. PriceCharting is available as a second price source, per card.
 - **Deal dashboard.** Sort by best deal, ending soonest or recently added; an "Under market" view lists live auctions below their eBay average.
 - **Themes.** Ten selectable looks (Classic, Midnight, Ember, Tide, Grove, Volt, Haunt, Frost, Pocket, Holo) plus Auto, on the website and in the extension. Ember is the default for new visitors (`DEFAULT` in `theme.js`). Palettes live in [`themes.css`](themes.css) as CSS custom properties; [`theme.js`](theme.js) applies the saved choice before the page paints and builds the picker.
+- **Email reminders.** Each auction card has **🔔 Email me before it ends**: type an email and pick 5 minutes to 1 day before the close, or a custom time. `api/remind.js` (a Vercel function) schedules it with Upstash QStash and sends it with Brevo; if anti-snipe moves the end time, the reminder moves with it. Setup steps are at the top of `api/remind.js`.
 - **Private by design.** No backend and no account. Everything is stored in the browser's extension storage, and any API keys you add stay there.
 
 ## Tech

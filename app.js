@@ -858,6 +858,7 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
           <span class="countdown${cd.soon ? ' soon' : ''}" data-ends="${esc(endOf(a) || '')}">${cd.text}</span>
           <span class="when">${endOf(a) ? esc(localTimeText(endOf(a))) + (a.extendedTo && localTimeText(a.endsAt) !== localTimeText(endOf(a)) ? `<br><small>Anti-snipe extended (was ${esc(localTimeText(a.endsAt).replace(/^.*,\s*(?=[^,]*$)/, ''))})</small>` : '') : ''}</span>
         </div>
+        ${window.PatRemind && !a.example ? PatRemind.html(a, endOf(a)) : ''}
         ${(a.parseWarnings || []).length ? `<p class="hint check">Double-check: ${a.parseWarnings.map(w => esc(w.message)).join('; ')}. Fix details if it's wrong.</p>` : ''}
         ${a.fromSaved && !a.endsAt ? '<p class="hint">Added from your Facebook Saved folder. Its details fill in automatically, or as soon as you open the post on Facebook.</p>' : ''}
         <div class="market">
@@ -1216,6 +1217,8 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
     if (sort === 'added') list.sort((a, b) => by(added, a, b));
     // Price: the current bid (or the starting bid when nobody has bid yet), lowest first.
     if (sort === 'price') list.sort((a, b) => by(x => x.currentBid ?? x.startBid ?? null, a, b));
+    // Anti-snipe moved an end time: move its email reminder with it.
+    if (window.PatRemind) PatRemind.follow(auctions.filter(a => isTracked(a) && a.reminder), endOf, updateField, render);
     $('count').textContent = `(${list.length})`;
     showFill();
     // Opened "How this was worked out" and "Fix details" stay open when the cards are redrawn (every update redraws them).
@@ -1352,6 +1355,7 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
       const card = e.target.closest('.slab'); if (!card) return;
       const a = auctions.find(x => x.id === card.dataset.id); if (!a) return;
       const act = e.target.closest('[data-act]')?.dataset.act;
+      if (act && act.startsWith('remind-')) { if (window.PatRemind) PatRemind.onClick(act, card, a, endOf(a), updateField, render); return; }
       if (act === 'photo') { photoTarget = a.id; $('file').click(); }
       if (act === 'zoom') openLightbox(photos(a), Number(e.target.closest('[data-i]').dataset.i) || 0, a);
       if (act === 'delete') { card.querySelector('[data-act="confirm-delete"]').hidden = false; e.target.textContent = 'Keep it'; e.target.dataset.act = 'keep'; }
@@ -1406,6 +1410,8 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
       if (act === 'hide') updateField(a, { dismissed: true });
     });
     $('hideAll').addEventListener('click', () => auctions.filter(isFound).forEach(a => updateField(a, { dismissed: true })));
+    // Email reminder form: keep what's typed when the cards are redrawn.
+    for (const type of ['input', 'change']) $('grid').addEventListener(type, e => { const c = e.target.closest('.slab'); if (c && window.PatRemind) PatRemind.onInput(e, c.dataset.id); });
     $('grid').addEventListener('change', e => {
       const field = e.target.dataset.field;
       if (field !== 'ebaySold' && field !== 'ebayQuery' && field !== 'pcQuery') return;

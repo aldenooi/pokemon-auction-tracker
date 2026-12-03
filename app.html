@@ -143,6 +143,13 @@ dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; overflow-
 .countdown { font: 700 1.3rem/1 var(--display); font-variant-numeric: tabular-nums; }
 .countdown.soon { color: var(--bad); }
 .when { font-size: .8rem; color: var(--muted); text-align: right; }
+.remind summary { cursor: pointer; font-size: .85rem; color: var(--accent); }
+.remind[open] { display: grid; gap: 8px; }
+.remind .remind-fields { margin-top: 8px; }
+.remind .row { display: flex; gap: 6px; align-items: center; }
+.remind-note { margin-top: 6px; }
+.remind-note.bad { color: var(--bad); }
+.slab.ended .remind { display: none; }
 .market { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 8px; }
 .market .inputs { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 8px; align-items: end; }
 .mkt { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
