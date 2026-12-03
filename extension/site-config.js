@@ -12,7 +12,7 @@ window.PAT_SITE = {
   // Donate button. Paste the link to your page, e.g. 'https://ko-fi.com/yourname',
   // 'https://buymeacoffee.com/yourname' or 'https://www.paypal.com/donate/?hosted_button_id=XXXX'.
   donateUrl: 'https://ko-fi.com/aldenooi',
-  donateLabel: 'Support this project',
+  donateLabel: 'Buy me a Pokémon pack',
 
   // Google AdSense. After AdSense approves the site, paste your publisher ID ('ca-pub-1234567890123456')
   // and the ad unit IDs (the data-ad-slot numbers) for the two places ads can show.
