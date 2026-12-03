@@ -341,7 +341,9 @@ function countdownText(iso) {
   const DAY = 86400e3;
   function ebayMarket(a) {
     const auto = a.ebayAuto || {};
-    const all = (auto.sales || []).filter(s => s.currency !== 'USD' && s.price > 0).map(s => ({ ...s, t: Date.parse(s.soldDate) || null }));
+    let all = (auto.sales || []).filter(s => s.currency !== 'USD' && s.price > 0).map(s => ({ ...s, t: Date.parse(s.soldDate) || null }));
+    // Only sold listings: one saved without a sold date was a live listing on the page (older extension versions kept them).
+    if (all.some(s => s.t)) all = all.filter(s => s.t);
     // Only sales of this exact card, when its number is known (eBay also lists near matches).
     let sales = a.cardNumber ? all.filter(s => sameNumber(s.title || '', a.cardNumber)) : all;
     // Raw card: leave out graded copies. Graded card: keep only the same grade (e.g. PSA 10).

@@ -35,6 +35,10 @@
       const price = parseFloat((priceText.match(/[\d,]+(?:\.\d{2})?/) || [''])[0].replace(/,/g, ''));
       if (!price) continue;
       const dateM = strip(chunk).match(/Sold\s+((?:\d{1,2}\s+[A-Z][a-z]{2}\s+\d{4})|(?:[A-Z][a-z]{2}\s+\d{1,2},\s+\d{4}))/);
+      // Only sold listings count: one without a "Sold <date>" mark is a live listing eBay mixed in.
+      if (!dateM) continue;
+      // A crossed-out price is the asking price of a "Best offer accepted" sale, not what it sold for.
+      if (/STRIKETHROUGH|line-through|<s>|<del>/i.test(priceM[0] + priceM[1])) continue;
       const linkM = chunk.match(/href="(https:\/\/www\.ebay\.com(?:\.au)?\/itm\/[^"?]+)/);
       sales.push({ title, price, currency: /US\s*\$/.test(priceText) ? 'USD' : 'AUD', soldDate: dateM ? dateM[1] : '', url: linkM ? linkM[1] : '' });
     }
