@@ -268,10 +268,24 @@
   const BTN = 'padding:6px 12px;border:0;border-radius:999px;color:#fff;font:600 13px system-ui,sans-serif;cursor:pointer;';
   function paintBar(bar) {
     const on = tracked.has(bar.dataset.key);
-    if (bar.dataset.busy && on) return; // "Reading post…" stays until the post has been read
     // What was read, so there's no need to open the post to check: still reading, or everything it got.
     const r = readState.get(bar.dataset.key);
     const fresh = r && Date.now() - Date.parse(r.at) < 90e3;
+    // While the post is being read, the Track button fills up with green; full green is "✓ Tracking".
+    const pct = bar.dataset.pct ? +bar.dataset.pct : on && r && r.state === 'reading' && fresh ? Math.max(r.pct || 55, 55) : null;
+    if (on && pct != null) {
+      const label = bar.dataset.pct ? 'Reading post…' : pct < 80 ? 'Getting comments…' : 'Getting photos…';
+      let fill = bar.querySelector('.pat-fill');
+      if (!fill) {
+        bar.innerHTML = `<span class="pat-prog" style="${BTN}background:#8d96a8;cursor:default;position:relative;overflow:hidden;min-width:150px;text-align:center"><span class="pat-fill" style="position:absolute;left:0;top:0;bottom:0;width:0;background:#11804a;transition:width 2.5s ease-out"></span><span class="pat-label" style="position:relative"></span></span>`;
+        fill = bar.querySelector('.pat-fill');
+        void fill.offsetWidth; // start from empty so the first step animates too
+      }
+      // Fill most of the way to the next step slowly, so it keeps moving while Facebook answers.
+      fill.style.width = Math.min(97, pct + 8) + '%';
+      bar.querySelector('.pat-label').textContent = `${label} ${pct}%`;
+      return;
+    }
     const NOTE = 'font:500 12.5px system-ui,sans-serif;align-self:center;';
     const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
     const status = !r ? '' : r.state === 'reading' && fresh
@@ -306,9 +320,9 @@
       // Only after you press Track or Update: open this one post's "See more" so the end time,
       // reserve and postage further down the post can be read, then save it.
       tracked.add(key);
-      btn.textContent = 'Reading post…';
-      bar.dataset.busy = '1';
-      readPost(post).then(() => { send(post, true); delete bar.dataset.busy; paintBar(bar); });
+      const at = n => { bar.dataset.pct = n; paintBar(bar); };
+      at(5);
+      readPost(post, at).then(() => { send(post, true); delete bar.dataset.pct; paintBar(bar); });
     });
     paintBar(bar);
     const msg = post.querySelector('[data-ad-rendering-role="story_message"], [data-ad-comet-preview="message"], [data-ad-preview="message"]');
@@ -316,10 +330,11 @@
   }
   // Only right after you press Track or Update (or Update all in the tracker): open this post's
   // "See more" and its comments, wait for the comments to show, then it can be read.
-  async function readPost(post) {
+  async function readPost(post, at = () => {}) {
     const sleep = ms => new Promise(r => setTimeout(r, ms));
     const more = seeMore(post);
     if (more) { more.click(); await sleep(500); }
+    at(20);
     if (!postLink(post)) wakeLinks(post);
     // A post whose comments are folded away shows only "12 comments"; open them first.
     if (!comments(post).length) {
@@ -327,7 +342,9 @@
       if (toggle) toggle.click();
       for (let i = 0; i < 10 && !comments(post).length; i++) await sleep(300);
     }
+    at(35);
     await openComments(post);
+    at(50);
     await sleep(500);
   }
   function seeMore(post) {

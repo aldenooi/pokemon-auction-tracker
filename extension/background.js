@@ -135,7 +135,7 @@ async function onAuctionSeen(p, fromTabId, track) {
   a.commentsRead = (p.comments || []).length;
   // Facebook's own comment count ("15 comments"), to show whether every comment was read.
   if (p.commentTotal) a.commentTotal = p.commentTotal;
-  if (track) a.readStatus = { state: 'reading', at: new Date().toISOString() };
+  if (track) a.readStatus = { state: 'reading', pct: 55, at: new Date().toISOString() };
   // Every comment ever read, and the words Facebook read off the photos, so the tracker website can
   // re-read the post with its newest rules.
   // Each comment keeps when it was posted (from Facebook) and when it was first read, so the
@@ -168,10 +168,10 @@ async function finishRead(id) {
   try {
     const a = await getAuction(id);
     if (!a) return;
-    await Promise.all([
-      fetchPhotos(id),
-      /\/posts\/\d+/.test(a.postUrl || '') ? silentCheck(a.postUrl, (a.postUrl.match(/groups\/([^/]+)/) || [])[1], id).catch(() => {}) : null,
-    ]);
+    // Each step moves the Track button's fill along: the whole post and its comments, then the photos.
+    const step = async pct => { const cur = await getAuction(id); if (cur) await putAuction({ ...cur, readStatus: { state: 'reading', pct, at: new Date().toISOString() } }); };
+    if (/\/posts\/\d+/.test(a.postUrl || '')) { await silentCheck(a.postUrl, (a.postUrl.match(/groups\/([^/]+)/) || [])[1], id).catch(() => {}); await step(80); }
+    await fetchPhotos(id);
     const now = await getAuction(id);
     if (!now) return;
     const comments = Math.max(now.commentsRead || 0, (now.allComments || []).length);
