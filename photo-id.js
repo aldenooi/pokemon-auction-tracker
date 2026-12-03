@@ -28,6 +28,19 @@ window.PhotoId = (() => {
     const [w, img] = await Promise.all([worker(), loadImg(dataUrl)]);
     let text = '';
     for (const [y0, y1, width] of [[0, 1, 1600], [0, 0.3, 1800], [0.7, 1, 1800]]) text += '\n' + (await w.recognize(crop(img, y0, y1, width))).data.text;
+    // A graded slab: its label (the top fifth of the slab) is small in most photos, so it's read again on its own,
+    // enlarged a lot. That's where the grade and the "#020" card number are.
+    const b = cardBox(img);
+    if (b.h > b.w * 1.3 && !/\b(GEM\s*-?\s*MT|GEM\s*MINT|MINT|PRISTINE)\b[^\d\n]{0,6}\d/i.test(text) || !/#\s?\w*\d/.test(text)) {
+      if (b.h > b.w * 1.2) {
+        const lab = { x: b.x, y: b.y, w: b.w, h: b.h * 0.24 };
+        const sc = Math.min(8, 2400 / lab.w), c = document.createElement('canvas');
+        c.width = Math.round(lab.w * sc); c.height = Math.round(lab.h * sc);
+        const g = c.getContext('2d'); g.filter = 'grayscale(1) contrast(1.6)';
+        g.drawImage(img, lab.x, lab.y, lab.w, lab.h, 0, 0, c.width, c.height);
+        text += '\n' + (await w.recognize(c)).data.text;
+      }
+    }
     return text;
   }
 
