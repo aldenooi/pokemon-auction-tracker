@@ -743,7 +743,7 @@ function countdownText(iso) {
     photoIdRunning = true;
     try {
       const due = auctions.filter(a => isTracked(a) && !a.example && a.source === 'facebook' && photos(a).some(u => /^https:/.test(u)) &&
-        (!a.photoId || (a.photoId.key !== photoIdKey(a) && a.photoId.status !== 'error') || (a.photoId.v || 1) < 9 || (a.photoId.status === 'partial' && Date.now() - Date.parse(a.photoId.at) > 6 * 3600e3) || (a.photoId.status === 'error' && ((a.photoId.v || 1) < 9 || Date.now() - Date.parse(a.photoId.at) > 15 * 60e3))));
+        (!a.photoId || (a.photoId.key !== photoIdKey(a) && a.photoId.status !== 'error') || (a.photoId.v || 1) < 10 || (a.photoId.status === 'partial' && Date.now() - Date.parse(a.photoId.at) > 6 * 3600e3) || (a.photoId.status === 'error' && ((a.photoId.v || 1) < 10 || Date.now() - Date.parse(a.photoId.at) > 15 * 60e3))));
       for (const a of due) {
         let result;
         try {
@@ -765,7 +765,7 @@ function countdownText(iso) {
           if (mons.length >= 2 && mons.length <= 4) result = await window.PhotoId.identifyMany(imgs, mons, fetchJson, fetchImg, []);
           else result = await window.PhotoId.identify(imgs, fetchJson, title, fetchImg);
         } catch (e) { result = { status: 'error', error: String(e.message || e) }; }
-        await store.patch(a.id, { photoId: { ...result, v: 9, key: photoIdKey(a), at: new Date().toISOString() } });
+        await store.patch(a.id, { photoId: { ...result, v: 10, key: photoIdKey(a), at: new Date().toISOString() } });
         if (result.status === 'ok') chrome.runtime.sendMessage({ type: 'ebay-check', id: a.id, force: true });
       }
     } finally { photoIdRunning = false; }
@@ -835,7 +835,8 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
 ` : ''}
           ${a.photoNameOnly ? `<span class="hint">Name read from the photo: <strong>${esc(a.cardName)}</strong>. Set and number not found yet.</span>` : ''}
           ${!a.photoUsed && !a.multi && a.photoId && !(a.edited || {}).cardName && !a.cardNumber ? `<span class="hint">Card number not found from the photo${a.photoId.status === 'error' ? (/answered 5\d\d|unavailable/.test(a.photoId.error || '') ? ' (the card lists are down right now; it tries again in 15 minutes)' : ` (${esc(a.photoId.error)})`) : a.photoId.note ? `: ${esc(a.photoId.note)}` : a.photoId.ebayNote && !/refused the keys|not allowed/.test(a.photoId.ebayNote) ? ` (eBay: ${esc(a.photoId.ebayNote)})` : ''}. Type it in Fix details if you know it.</span>` : ''}
-          ${a.photoUsed ? `<span class="hint">${a.photoId.source === 'ebay' ? 'From eBay image search' : a.photoId.source === 'picture' ? (a.photoId.guessed ? `Closest picture match (of ${a.photoId.matches} ${esc(a.photoId.pokemon)} cards, not certain)` : `Matched by picture (of ${a.photoId.matches} ${esc(a.photoId.pokemon)} cards)`) : a.photoId.guessed ? `Best match (${a.photoId.matches} ${esc(a.photoId.rarity)} cards of this Pokémon, newest picked)` : 'From the photo'}: <strong>${esc(a.photoId.name)}</strong> · ${esc(a.photoId.set)} ${esc(a.photoId.number)}. Wrong? Fix it in Fix details.</span>` : ''}
+          ${a.photoUsed ? `<span class="hint">${a.photoId.source === 'ebay' ? 'From eBay image search' : a.photoId.source === 'slab' ? `Read from the ${esc(a.photoId.slab ? a.photoId.slab.grader : 'grading')} label in the photo` : a.photoId.source === 'picture' ? (a.photoId.guessed ? `Closest picture match (of ${a.photoId.matches} ${esc(a.photoId.pokemon)} cards, not certain)` : `Matched by picture (of ${a.photoId.matches} ${esc(a.photoId.pokemon)} cards)`) : a.photoId.guessed ? `Best match (${a.photoId.matches} ${esc(a.photoId.rarity)} cards of this Pokémon, newest picked)` : 'From the photo'}: <strong>${esc(a.photoId.name)}</strong>${a.setName || a.cardNumber ? ' · ' + esc(a.setName || '') + ' ' + esc(a.cardNumber || '') : ''}. Wrong? Fix it in Fix details.</span>` : ''}
+          ${a.gradeFromPhoto ? `<span class="hint">Graded <strong>${esc(a.grade)}</strong>, read from the slab label in the photo, so prices are for ${esc(a.grade)} copies. Wrong? Fix it in Fix details.</span>` : ''}
           ${a.ebaySold != null ? `<span class="hint">Market value <strong>${money(a.ebaySold)}</strong> (typed in Fix details)</span>` : ''}
           ${a.cardNumber && (a.ebayAuto?.sales || []).length && !ebayMarket(a) ? `<span class="hint">None of the ${(a.ebayAuto.sales || []).length} eBay AU sales were card ${esc(a.cardNumber)}. Open "eBay AU sold" again: the search now includes the number.</span>` : ''}
           ${!a.wholeLot && !a.multi && a.ebaySold == null ? `<div class="src-switch">Price from <button type="button" data-act="src-ebay" aria-pressed="${a.priceSource !== 'pc'}">eBay AU</button><button type="button" data-act="src-pc" aria-pressed="${a.priceSource === 'pc'}">PriceCharting</button></div>` : ''}
@@ -984,8 +985,14 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
       const fromPhoto = (a.imageText || []).map(t => t.replace(/\s+/g, ' ').trim()).find(t => t.length >= 4 && t.length <= 80);
       parsed.cardName = fromPhoto ? fromPhoto.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) : (a.seller ? 'Auction by ' + a.seller : '');
     }
-    // Graded only when the post itself says so: clear a grade an older reader saved.
-    if (!edited.grade) out.grade = parsed.grade || '';
+    // Graded when the post says so, or when the photo shows a slab whose label gives the grade
+    // ("GEM MT 10" → PSA 10). Otherwise clear a grade an older reader saved.
+    const slab = a.photoId && a.photoId.slab && a.photoId.slab.grade ? a.photoId.slab : null;
+    out.gradeFromPhoto = false;
+    if (!edited.grade) {
+      out.grade = parsed.grade || (slab ? `${slab.grader} ${slab.grade}` : '');
+      out.gradeFromPhoto = !parsed.grade && !!slab;
+    }
     for (const f of ['title', 'cardName', 'postage', 'startBid', 'buyNow', 'hasReserve', 'reserve', 'antiSnipe', 'antiSnipeMins', 'antiSnipeWindow', 'incLow', 'incHigh', 'incAt', 'wholeDollars']) {
       if (edited[f] || edited[f === 'hasReserve' ? 'reserve' : f]) continue;
       if (parsed[f] != null && parsed[f] !== '') out[f] = parsed[f];
@@ -1020,14 +1027,17 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
       // (a box or ETB in the title), and an uncertain photo match when the post itself gives a card number.
       const longTitle = (out.cardName || '').length > 70 || (out.cardName || '').split(/\s+/).length > 10; // a description, not a name
       const sealed = !longTitle && /\b(etb|elite trainer|booster|box|bundle|tin|collection|pack|sealed|blister)\b/i.test(out.cardName || '');
-      if (!sealed && pid.distinct === 1 && !(pid.guessed && out.cardNumber)) {
+      // An uncertain picture match never replaces a title that already names the Pokémon (or gives a number).
+      const titleNames = !longTitle && !!pid.pokemon && new RegExp(`(^|[^a-z])${pid.pokemon.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z])`, 'i').test(out.cardName || '');
+      if (!sealed && pid.distinct === 1 && !(pid.guessed && (out.cardNumber || titleNames))) {
         out.photoUsed = 'name';
         if (normName(out.cardName) !== normName(pid.name)) out.sellerTitle = out.cardName;
         out.cardName = pid.name;
-      } else if (!sealed && !out.cardNumber && new RegExp(`(^|[^a-z])${pid.pokemon.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z])`, 'i').test(out.cardName || '')) out.photoUsed = 'number';
+      } else if (!sealed && !pid.guessed && !out.cardNumber && new RegExp(`(^|[^a-z])${pid.pokemon.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z])`, 'i').test(out.cardName || '')) out.photoUsed = 'number';
       if (out.photoUsed) {
-        if (!edited.cardNumber && pid.number) out.cardNumber = pid.number;
-        if (!edited.setName) out.setName = pid.set;
+        // A guess between look-alike printings gives the name only: its set and number could be another printing's.
+        if (!edited.cardNumber && pid.number && !pid.guessed) out.cardNumber = pid.number;
+        if (!edited.setName && (!pid.guessed || pid.setFromPost)) out.setName = pid.set;
         out.wholeLot = false;
         if (!edited.qty) out.qty = lotQty(out.sellerTitle || out.cardName || '');
       }
@@ -1457,7 +1467,12 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
         const g = auctions[i].grade || '';
         if (raw.source === 'facebook' && (raw.grade || '') !== g) store.patch(raw.id, { grade: g });
         // The background eBay check searches the saved name, so it gets the name read from the photo too.
-        if (raw.source === 'facebook' && auctions[i].photoUsed === 'name' && raw.cardName !== auctions[i].cardName) store.patch(raw.id, { cardName: auctions[i].cardName });
+        if (raw.source === 'facebook' && auctions[i].photoUsed === 'name' && raw.cardName !== auctions[i].cardName) store.patch(raw.id, { cardName: auctions[i].cardName, photoNamed: true });
+        // A photo name saved by an older reader that no longer applies (an uncertain picture guess): back to the post's name.
+        else if (raw.source === 'facebook' && raw.photoNamed && auctions[i].photoUsed !== 'name' && !(raw.edited || {}).cardName) {
+          const own = auctions[i].lotText || auctions[i].cardName;
+          if (own && raw.cardName !== own) store.patch(raw.id, { cardName: own, photoNamed: false });
+        }
       });
       if (first && shared && !inExtension) {
         benchUrl = shared.url;

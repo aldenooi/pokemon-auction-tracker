@@ -41,6 +41,37 @@ window.PhotoId = (() => {
     }
     return out;
   }
+  // A graded slab's label, read off the photo: "2020 POKEMON SWSH JP #xxx / MARNIE'S MORPEKO / GEM MT 10".
+  // Gives the grader and grade, and the card name and set as the grader wrote them.
+  const GRADE_WORDS = String.raw`GEM\s*-?\s*MT|GEM\s*MINT|PRISTINE|MINT|NM\s*-?\s*MT|NM|EX\s*-?\s*MT|EX|VG\s*-?\s*EX|VG|GOOD|FAIR|PR|POOR|AUTHENTIC`;
+  function slabIn(text) {
+    const t = String(text || '');
+    const g = t.match(new RegExp(String.raw`(?:^|[^A-Z])(${GRADE_WORDS})\s*\+?\s*[:.]?\s*(10|9\.5|[1-9](?:\.5)?)(?![\d.])`, 'i'));
+    let labelLine = t.match(/(?:^|\n)[^\n]*?\b((?:19|20)\d\d)\s+(?:POKEMON|POKÉMON|P\.?\s?M\.?)\b([^\n]*)/i);
+    // Not the "©2020 Pokémon/Nintendo/Creatures" line every card has printed at the bottom.
+    if (labelLine && (/^\s*\//.test(labelLine[2]) || /nintendo|creatures|game\s*freak|©/i.test(labelLine[0]))) labelLine = null;
+    let grader = /\bPSA\b/i.test(t) ? 'PSA' : /BECKETT|\bBGS\b/i.test(t) ? 'BGS' : /\bCGC\b/i.test(t) ? 'CGC' : /\bTAG\b/.test(t) ? 'TAG' : '';
+    // "GEM MT" (with "MT") is how PSA writes it; a year + POKEMON label line is PSA's layout too.
+    if (!grader && g && (/MT/i.test(g[1]) || labelLine)) grader = 'PSA';
+    if (!grader || !g) return null;
+    const out = { grader, grade: g[2], words: g[1].replace(/\s+/g, ' ').toUpperCase() };
+    if (labelLine) {
+      const rest = labelLine[2];
+      const num = rest.match(/#\s?([A-Z]{0,5}\d{1,3}[A-Z]?)\b/i);
+      out.year = labelLine[1];
+      out.set = rest.replace(/#.*$/, '').replace(/[^A-Za-z0-9 &'.\-]/g, ' ').replace(/\s+/g, ' ').trim();
+      if (num) out.number = num[1].toUpperCase();
+      out.japanese = /\bJP\b|JAPANESE/i.test(rest);
+      // The card's name is the next line with words on it, minus the grade printed beside it.
+      const after = t.slice(labelLine.index + labelLine[0].length).split('\n').map(x => x.trim()).filter(x => /[A-Za-z]{3}/.test(x));
+      if (after.length) {
+        const name = after[0].replace(new RegExp(String.raw`\b${g[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\s*\+?\s*(?:${g[2].replace('.', '\\.')})?\s*$`, 'i'), '').replace(/#\s?\w+/g, '').replace(/[^A-Za-z0-9 '&.\-/é]/g, ' ').replace(/\s+/g, ' ').trim()
+          .replace(/^(FA|SR|AR|SAR|SIR)\//i, '').replace(/[-\s]*\b(HOLO|REV\.?\s*HOLO|REVERSE HOLO|1ST EDITION|1ST ED\.?)\b.*$/i, '').trim();
+        if (/[A-Za-z]{3}/.test(name) && name.length <= 40) out.name = name.toLowerCase().replace(/(^|[\s\-/(])([a-zé])/g, (m, a, b) => a + b.toUpperCase()).replace(/\b(Ex|Gx|Vmax|Vstar|V)\b/g, x => x === 'Ex' ? 'ex' : x.toUpperCase());
+      }
+    }
+    return out;
+  }
   async function pokemonIn(text) {
     const flat = text.replace(/[^A-Za-z.'\- ♀♂\n]/g, ' ');
     const hit = (await names()).find(x => x.n.length >= 4 && x.re.test(flat));
@@ -262,13 +293,16 @@ window.PhotoId = (() => {
     return { x: x0 * k, y: y0 * k, w: (x1 - x0 + 1) * k, h: (y1 - y0 + 1) * k };
   }
   const dist = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s / a.length; };
-  async function byPicture(pokemon, dataUrl, fetchJson, fetchImg) {
+  async function byPicture(pokemon, dataUrl, fetchJson, fetchImg, slab) {
     if (!pokemon || !fetchImg) return null;
     const nameQ = /\s/.test(pokemon) ? `name:"${pokemon}*"` : `name:${pokemon}*`;
     const cards = inHint(await cardsQuery(nameQ, '&select=name,number,rarity,set,images&orderBy=-set.releaseDate&pageSize=100', fetchJson)).filter(c => c.images && c.images.small);
     if (!cards.length) return null; // (also when the post's set isn't in the card list yet: no look-alike from another set)
     const photo = await loadImg(dataUrl);
-    const mine = grid(photo, cardBox(photo));
+    let box = cardBox(photo);
+    // A slab: the label takes the top fifth and the case adds a border, so only the card window is compared.
+    if (slab && box.h > box.w * 1.3) box = { x: box.x + box.w * 0.07, y: box.y + box.h * 0.22, w: box.w * 0.86, h: box.h * 0.74 };
+    const mine = grid(photo, box);
     const scored = [];
     for (let i = 0; i < cards.length; i += 6) {
       await Promise.all(cards.slice(i, i + 6).map(async c => {
@@ -347,6 +381,8 @@ window.PhotoId = (() => {
       pokemon = await pokemonIn(text); nums = numbersIn(text);
       if (nums.length) break;
     }
+    const slab = slabIn(text);
+    if (slab && slab.name) pokemon = (await pokemonIn(slab.name)) || pokemon;
     // The photo first; the post's title only if the photo didn't show a Pokémon's name.
     const named = pokemon || (await titlePokemon(title));
     let found = nums.length ? await lookup(named, nums, fetchJson, title) || await lookup(pokemon, nums, fetchJson, title) : null;
@@ -354,11 +390,20 @@ window.PhotoId = (() => {
     if (!found) { const b = await byName(named, title, text, fetchJson); if (b && b.status === 'ok') found = b; else if (b) note = b.note; }
     // No number, or only a guess between several printings: compare the photo with each printing's picture.
     if ((!found || found.guessed) && (named || pokemon)) {
-      try { const p = await byPicture(named || pokemon, dataUrls[0], fetchJson, fetchImg); if (p && (!found || !p.guessed)) found = p; } catch (e) { note = note || 'picture compare failed'; }
+      try { const p = await byPicture(named || pokemon, dataUrls[0], fetchJson, fetchImg, slab); if (p && (!found || !p.guessed)) found = p; } catch (e) { note = note || 'picture compare failed'; }
     }
     const excerpt = text.replace(/\s+/g, ' ').trim().slice(0, 200);
-    if (found) return { ...(await fitHint(found, fetchJson)), distinct: found.guessed !== undefined ? 1 : nums.length, text: excerpt };
-    return pokemon || named ? { status: 'partial', pokemon: pokemon || named, distinct: nums.length, text: excerpt, note } : { status: 'none', text: excerpt, note };
+    // A slab label names the card outright: it beats a picture guess, and a card-list match has to agree with it.
+    if (slab && slab.name) {
+      const mon = (await pokemonIn(slab.name)) || named || pokemon;
+      const agrees = found && !found.guessed && found.source !== 'picture' && normWords(slab.name).every(w => normWords(found.name).includes(w));
+      if (!agrees) found = { status: 'ok', source: 'slab', name: slab.name, set: slab.japanese ? 'Japanese' : (slab.set || '').toLowerCase().replace(/(^|\s)([a-z])/g, (m, x, y) => x + y.toUpperCase()), number: slab.number || '', rarity: '', pokemon: mon || slab.name, matches: 1, guessed: false };
+    }
+    const slabOut = slab ? { slab: { grader: slab.grader, grade: slab.grade, name: slab.name || '', japanese: !!slab.japanese } } : {};
+    if (found && found.source === 'slab') return { ...found, ...slabOut, distinct: 1, text: excerpt };
+    if (found) return { ...slabOut, ...(await fitHint(found, fetchJson)), distinct: found.guessed !== undefined ? 1 : nums.length, text: excerpt };
+    return pokemon || named ? { ...slabOut, status: 'partial', pokemon: pokemon || named, distinct: nums.length, text: excerpt, note } : { ...slabOut, status: 'none', text: excerpt, note };
   }
-  return { identify, identifyMany, pokemonAll, fromTitles, numbersIn, pokemonIn, setPostText };
+  const normWords = s => String(s || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(w => w.length > 1);
+  return { identify, identifyMany, slabIn, pokemonAll, fromTitles, numbersIn, pokemonIn, setPostText };
 })();
