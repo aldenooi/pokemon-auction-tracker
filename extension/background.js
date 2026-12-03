@@ -3,7 +3,7 @@ const SITE_URL = 'https://bidmon.vercel.app/';
 const TRACKER_URL = SITE_URL + 'app.html';
 /* Background worker: saves the auctions you track, looks up eBay sold prices, and updates
    a tracked post when you ask it to. Nothing runs on a timer. */
-importScripts('parser.js', 'groups.js', 'ebay.js', 'fbjson.js', 'sync.js');
+importScripts('parser.js', 'groups.js', 'ebay.js', 'fbjson.js');
 const P = self.AuctionParser;
 const E = self.EbaySold;
 
@@ -509,75 +509,10 @@ async function autoUpdate() {
 }
 // Create the timer once; re-creating it every time the extension wakes up would keep pushing it back.
 chrome.alarms.get('auto-update', al => { if (!al) chrome.alarms.create('auto-update', { periodInMinutes: 1 }); });
-chrome.alarms.onAlarm.addListener(al => { if (al.name === 'auto-update') { autoUpdate().finally(phoneSync); pollSaved(); } });
+chrome.alarms.onAlarm.addListener(al => { if (al.name === 'auto-update') { autoUpdate(); pollSaved(); } });
 
-/* ---------- phone sync ----------
-   When you connect a phone on the tracker page, this sends your tracked auctions (locked with the
-   pairing secret, see sync.js) once a minute when something changed, and every 5 minutes anyway so the
-   phone can tell the laptop is still checking. It also picks up posts you shared on the phone and
-   tracks them here, so the laptop keeps their bids up to date. */
-const SYNC_HEARTBEAT_MS = 5 * 60e3;
-// What the phone needs to show an auction; the big page copies and pasted photos stay on the laptop.
-function forPhone(a) {
-  const { pcPage, debug, ...rest } = a;
-  if (typeof rest.image === 'string' && rest.image.startsWith('data:') && rest.image.length > 60000) delete rest.image;
-  if (Array.isArray(rest.allComments)) rest.allComments = rest.allComments.slice(-200);
-  return rest;
-}
-async function phoneRequest(r) {
-  if (!r || typeof r !== 'object') return null;
-  if (r.type === 'untrack' && r.id) { const a = await getAuction(String(r.id)); if (a) await putAuction({ ...a, dismissed: true, tracked: false }); return 'removed'; }
-  if (r.type === 'track' && r.id && !r.url) { const a = await getAuction(String(r.id)); if (a) await putAuction({ ...a, dismissed: false, tracked: true }); return a ? 'tracked' : null; }
-  if (r.type !== 'track' || typeof r.url !== 'string') return null;
-  let u; try { u = new URL(r.url); } catch { return null; }
-  if (u.protocol !== 'https:' || !/(^|\.)(facebook\.com|fb\.com|fb\.me)$/.test(u.hostname)) return null;
-  // Share links (facebook.com/share/p/…) lead to the post's real address, which has the group and post id.
-  let url = u.href;
-  const POST = /facebook\.com\/groups\/([^/?#]+)\/(?:posts|permalink)\/(\d+|pfbid\w+)/;
-  if (!POST.test(url)) {
-    try { const res = await fetch(url, { credentials: 'include', headers: { accept: 'text/html' } }); url = res.url; if (!POST.test(url)) { const m = (await res.text()).replace(/\\\//g, '/').match(/https:\/\/www\.facebook\.com\/groups\/[^/"?\\]+\/(?:posts|permalink)\/(?:\d+|pfbid\w+)/); if (m) url = m[0]; } } catch { return 'unreadable'; }
-  }
-  const m = POST.exec(url);
-  if (!m) return 'unreadable';
-  const key = await silentCheck(`https://www.facebook.com/groups/${m[1]}/posts/${m[2]}/`, m[1], m[2], true);
-  return key ? { result: 'tracked', key } : 'unreadable';
-}
-let syncBusy = false;
-async function phoneSync(force) {
-  const { phoneSync: ps } = await chrome.storage.local.get('phoneSync');
-  if (!ps || !PatSync.validSecret(ps.secret) || syncBusy) return;
-  syncBusy = true;
-  const status = { ...(ps.status || {}) };
-  try {
-    const k = await PatSync.keys(ps.secret);
-    const reqs = await PatSync.takeRequests(k);
-    // Which auction each link shared on the phone became, so the phone can swap its own copy for this one.
-    const links = { ...(ps.links || {}) };
-    for (const r of reqs) {
-      let result = await phoneRequest(r);
-      if (result && result.key) { links[r.url] = result.key; result = result.result; }
-      if (result) status.lastRequest = { at: new Date().toISOString(), type: r.type, result };
-    }
-    const linkList = Object.entries(links).slice(-100);
-    ps.links = Object.fromEntries(linkList);
-    const all = (await allAuctions()).filter(a => a.tracked !== false && !a.dismissed);
-    const auctions = all.map(forPhone);
-    const sig = JSON.stringify(auctions);
-    let hash = 0; for (let i = 0; i < sig.length; i++) hash = (hash * 31 + sig.charCodeAt(i)) | 0;
-    if (force || reqs.length || hash !== status.hash || Date.now() - new Date(status.sentAt || 0) >= SYNC_HEARTBEAT_MS) {
-      const at = new Date().toISOString();
-      await PatSync.putState(k, { v: 1, at, autoUpdate: (await settings()).autoUpdate !== false, auctions, links: ps.links });
-      Object.assign(status, { hash, sentAt: at, count: auctions.length, error: null });
-    }
-  } catch (e) {
-    status.error = String(e.message || e); status.errorAt = new Date().toISOString();
-  } finally {
-    syncBusy = false;
-    const { phoneSync: now } = await chrome.storage.local.get('phoneSync');
-    if (now && now.secret === ps.secret) await chrome.storage.local.set({ phoneSync: { ...now, links: ps.links || now.links, status } });
-  }
-}
-chrome.runtime.onMessage.addListener(msg => { if (msg && msg.type === 'phone-sync-now') phoneSync(true); });
+// Phone sync was removed: clear the pairing an older version saved.
+chrome.storage.local.remove('phoneSync');
 chrome.action.onClicked.addListener(async () => {
   const url = TRACKER_URL;
   const [tab] = await chrome.tabs.query({ url: TRACKER_URL + '*' });

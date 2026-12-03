@@ -2,7 +2,7 @@
    (the auctions you track, settings) and pass on button presses like Update all. */
 (function () {
   // Only the messages the tracker page really sends are passed on to the extension.
-  const SENDABLE = new Set(['add-group', 'check-now', 'ebay-blocked', 'ebay-check', 'ebay-fill', 'ebay-fill-stop', 'pc-fetch', 'phone-sync-now', 'update-now']);
+  const SENDABLE = new Set(['add-group', 'check-now', 'ebay-blocked', 'ebay-check', 'ebay-fill', 'ebay-fill-stop', 'pc-fetch', 'update-now']);
   const reply = (id, result, error) => window.postMessage({ pat: 'res', id, result, error }, location.origin);
   window.addEventListener('message', async e => {
     const d = e.source === window && e.data;
