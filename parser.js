@@ -395,6 +395,12 @@
     const lot = !card.grade && LOT_WORDS.test(clean(postLines[0] || ''));
     card.cardNumber = card.detailNumber || (lot ? '' : cardNumber(postText));
     delete card.detailNumber;
+    // "Misty's Psyduck #193": the number is shown beside the name already, so it leaves the name.
+    if (card.cardNumber && card.cardName) {
+      const n = card.cardNumber.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const nm = card.cardName.replace(new RegExp(`\\s*#\\s*${n}\\b`, 'i'), '').trim();
+      if (nm.length >= 3) card.cardName = nm;
+    }
     const out = {
       title: clean(postLines[0] || ''),
       ...card,

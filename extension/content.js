@@ -133,6 +133,9 @@
     for (const a of post.querySelectorAll('a[href]')) {
       const c = a.closest('[role="article"]');
       if (c && isComment(c) && !/comment_id/.test(a.href)) continue;
+      // The "recently seen" section's links all point at the post that section opened with, not at their own
+      // post: that gave two posts one number (and one post's text landed on another's card).
+      if (/hoisted_section_header_type/.test(a.href)) continue;
       hrefs.unshift(a.href);
     }
     for (const re of ID_PATTERNS) {
