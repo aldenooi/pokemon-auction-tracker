@@ -45,6 +45,7 @@ PriceCharting ──pc-content.js───────────────�
 | `parser.js` | Turns a post and its comments into structured auction data |
 | `app.js`, `app.html` | The tracker dashboard |
 | `index.html`, `guide.html`, `contact.html`, `privacy.html`, `terms.html`, `site.css` | Website pages: home, how-to guide, contact, privacy, terms of use |
+| `admin.html`, `admin.js`, `api/` | Owner-only stats page and the Vercel functions that count visits and downloads |
 | `photo-id.js` | OCR and card-database lookup from auction photos |
 | `extension/content.js`, `extension/fbjson.js` | Read Facebook posts, photos and comments |
 | `extension/background.js` | Service worker: storage, background bid updates, eBay lookups |
@@ -74,7 +75,8 @@ The site carries a donate button and contact links, set in [`site-config.js`](si
 
 - **Contact email:** `contactEmail` and `contactSubjectPrefix` drive the contact page's email buttons; every subject starts with the prefix.
 - **Donate button:** paste your Ko-fi (or Buy Me a Coffee / PayPal) `https://` link into `donateUrl`.
-- **No analytics, ads or tracking.** The site and extension send nothing about their users to us: tracked auctions, Facebook content and settings stay in the browser. Vercel Web Analytics and the AdSense hooks were removed on purpose. If you ever add one back, update [`privacy.html`](privacy.html) first.
+- **Visit and download counts.** Vercel Web Analytics (turn it on under the Vercel project's Analytics tab) plus the site's own anonymous counter: `site.js` pings `api/hit` once per page view on bidmon.vercel.app, and the guide's download links go through `api/download`, which counts and then redirects to the GitHub zip. Nothing personal is stored (unique visitors are a daily-salted HyperLogLog estimate). The extension sends no usage data, and tracked auctions and Facebook content never leave the browser. There are no ads.
+- **Admin page:** `admin.html` (not linked anywhere, `noindex`) shows visitors, page views and downloads per day. Set up once in Vercel: connect **Upstash for Redis** under Storage, add an `ADMIN_PASSWORD` environment variable, and redeploy. Then open `/admin.html` and enter that password.
 - **Security headers:** `vercel.json` sends a Content Security Policy that only lets the site run its own scripts. If you add a new outside service (another price API), add its address to the matching part of that policy (`script-src`, `connect-src`, `frame-src`), or the browser will block it.
 - [`privacy.html`](privacy.html) lists what stays in the browser and which outside services the browser talks to; [`terms.html`](terms.html) is the terms of use (no warranty, not financial advice, not affiliated, limitation of liability, donations).
 

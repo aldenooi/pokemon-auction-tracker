@@ -44,7 +44,7 @@
   <div class="wrap narrow prose">
   
 
-  <p><strong>Short version:</strong> Pokémon Auction Tracker has no accounts, no database and no server that receives your data. Nothing you track, paste or read with the tracker is sent to us. We don't run analytics, ads or tracking scripts.</p>
+  <p><strong>Short version:</strong> Pokémon Auction Tracker has no accounts, no database and no server that receives your data. Nothing you track, paste or read with the tracker is sent to us. The website counts visits and downloads anonymously so we know how many people use it, and there are no ads.</p>
 
   <h2>What stays in your browser</h2>
   <p>Auction posts you paste or track, the bids and comments read from them, photos of the cards, your settings, your Facebook display name (used only to show when you're the top bidder) and any API keys you enter are saved only in your own browser: in the Chrome extension's storage, or in the website's local storage if you use the site without the extension. They are never uploaded to us. Uninstalling the extension or clearing your browser data deletes them.</p>
@@ -67,6 +67,14 @@
     <li><strong>Google Lens</strong>: only if you press "Search this photo", which opens Google Lens with the address of that photo.</li>
   </ul>
   <p>Card photos are read on your own device with built-in text recognition. They are not uploaded for that.</p>
+
+  <h2>Counting visits and downloads</h2>
+  <p>On bidmon.vercel.app we count how many people visit and download the extension, so we know whether the project is being used. Two things do this:</p>
+  <ul>
+    <li><strong>Vercel Web Analytics</strong> records page views, the page address, the site that linked you, and your rough country, browser, operating system and device type. It sets no cookies and doesn't identify you. See <a href="https://vercel.com/docs/analytics/privacy-policy" target="_blank" rel="noopener">Vercel's analytics privacy notes</a>.</li>
+    <li><strong>The site's own counter</strong> adds one to a daily count for the page you open, and for the extension download link. To count each visitor once a day, it makes a scrambled one-way code from your IP address and browser that changes every day, and keeps only an estimate of how many different codes it saw. Your IP address and the code itself are not stored.</li>
+  </ul>
+  <p>Neither one sees your tracked auctions, Facebook content or settings. The Chrome extension itself sends no usage data, and nothing is counted on the GitHub Pages copy.</p>
 
   <h2>Hosting</h2>
   <p>The website is hosted on Vercel (with a copy on GitHub Pages). Like any web host, they may keep short-lived server logs, such as IP addresses, for security and reliability. We don't use these to track you. See <a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noopener">Vercel's privacy policy</a> and <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">GitHub's privacy statement</a>.</p>

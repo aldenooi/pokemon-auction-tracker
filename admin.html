@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Auction Tracker">
+<meta name="theme-color" content="#c8202f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="themes.css">
+<script src="theme.js"></script>
+<title>Admin · Pokémon Auction Tracker</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 12px; margin: 16px 0 24px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.stat .k { font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.stat .v { font: 700 2rem/1.1 var(--display); margin-top: 4px; }
+.chart { display: flex; align-items: flex-end; gap: 3px; height: 160px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.chart .col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; min-width: 0; height: 100%; }
+.chart .b { background: var(--accent); border-radius: 3px 3px 0 0; min-height: 0; }
+.chart .b.dl { background: var(--good); border-radius: 3px; }
+.legend { display: flex; gap: 16px; font-size: .85rem; color: var(--muted); margin: 8px 0 20px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.tbl { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.tbl th, .tbl td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.tbl th:first-child, .tbl td:first-child { text-align: left; }
+.tbl-wrap { overflow-x: auto; }
+#login { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0; }
+#login input { font: inherit; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); min-width: 0; flex: 1 1 200px; }
+.err { color: var(--label); }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="index.html"><img src="assets/logo.svg" alt="" width="32" height="32">Auction <span>Tracker</span></a>
+  </div>
+</header>
+<main>
+<div class="page-head">
+  <div class="wrap narrow">
+    <p class="eyebrow">Admin</p>
+    <h1>Site stats</h1>
+    <p class="muted" style="margin:0">Visits and extension downloads on bidmon.vercel.app. Days are Sydney time.</p>
+  </div>
+</div>
+<section style="padding-top:16px">
+  <div class="wrap narrow">
+    <form id="login">
+      <input type="password" id="pw" placeholder="Admin password" autocomplete="current-password" aria-label="Admin password">
+      <select id="range" aria-label="Range" class="btn small"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option></select>
+      <button class="btn primary small" type="submit">Show stats</button>
+    </form>
+    <p id="msg" class="muted"></p>
+    <div id="out" hidden>
+      <div class="stats">
+        <div class="stat"><div class="k">Visitors today</div><div class="v" id="sToday">0</div></div>
+        <div class="stat"><div class="k">Visitors in range</div><div class="v" id="sVisitors">0</div></div>
+        <div class="stat"><div class="k">Page views in range</div><div class="v" id="sViews">0</div></div>
+        <div class="stat"><div class="k">Downloads in range</div><div class="v" id="sDl">0</div></div>
+        <div class="stat"><div class="k">Downloads all time</div><div class="v" id="sDlAll">0</div></div>
+      </div>
+      <h2>Per day</h2>
+      <div class="chart" id="chart" role="img" aria-label="Visitors and downloads per day"></div>
+      <div class="legend"><span><i style="background:var(--accent)"></i>Visitors</span><span><i style="background:var(--good)"></i>Downloads</span></div>
+      <h2>Most viewed pages</h2>
+      <div class="tbl-wrap"><table class="tbl" id="pages"></table></div>
+      <h2 style="margin-top:24px">Daily numbers</h2>
+      <div class="tbl-wrap"><table class="tbl" id="daily"></table></div>
+      <p class="muted" style="margin-top:20px">Visitors are counted once per browser per day, without storing anyone's address. Tracker opens include people opening it from the extension. For countries, devices and where visitors came from, see Vercel Web Analytics in your Vercel project.</p>
+    </div>
+  </div>
+</section>
+</main>
+<script src="admin.js"></script>
+</body>
+</html>
