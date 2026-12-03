@@ -381,7 +381,7 @@ function countdownText(iso) {
       m.days ? `Used the ${m.count} most recent eBay AU sales from the ${m.days} days before this auction was posted (${span}).` : `Fewer than 3 sales in the last year, so used all ${m.count} found (${span}).`,
       m.otherGrade ? `Left out ${m.otherGrade} ${a.grade ? `sale${m.otherGrade === 1 ? '' : 's'} that weren't ${esc(a.grade)}` : `graded sale${m.otherGrade === 1 ? '' : 's'} (this card is ungraded)`}.` : '',
       m.lots ? `Left out ${m.lots} lot${m.lots === 1 ? '' : 's'} or bundle${m.lots === 1 ? '' : 's'} with more than one item.` : '',
-      m.otherCards ? `Left out ${m.otherCards} sale${m.otherCards === 1 ? '' : 's'} of other cards (not number ${esc(a.cardNumber)}).` : '',
+      m.otherCards ? `Left out ${m.otherCards} sale${m.otherCards === 1 ? '' : 's'} of other cards (not ${esc(hashNo(a.cardNumber))}).` : '',
       m.older ? `Left out ${m.older} older sale${m.older === 1 ? '' : 's'}.` : '',
       m.skipped ? `Left out ${m.skipped} more from that period beyond the 10 most recent.` : '',
       m.dropped.length ? `Dropped the highest (${money(m.dropped[1].price)}) and lowest (${money(m.dropped[0].price)}) so one odd sale doesn't skew it.` : '',
@@ -801,7 +801,7 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
     return `
     <article class="slab${cd.ended ? ' ended' : ''}" data-id="${esc(a.id)}">
       <div class="label">
-        <span class="name">${esc(a.cardName || a.title || 'Untitled auction')}${a.cardNumber ? ` <small class="cardno">${esc(a.cardNumber)}</small>` : ''}${a.setName ? `<small class="setname">${esc(a.setName)}</small>` : ''}</span>
+        <span class="name">${esc(a.cardName || a.title || 'Untitled auction')}${a.cardNumber ? ` <small class="cardno">${esc(hashNo(a.cardNumber))}</small>` : ''}${a.setName ? `<small class="setname">${esc(a.setName)}</small>` : ''}</span>
         <span class="label-end"><span class="grade">${esc(a.grade || '')}</span><button type="button" class="x" data-act="remove-now" aria-label="Remove ${esc(a.cardName || 'auction')}" title="Remove">✕</button></span>
       </div>
       <div class="window">
@@ -835,10 +835,10 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
 ` : ''}
           ${a.photoNameOnly ? `<span class="hint">Name read from the photo: <strong>${esc(a.cardName)}</strong>. Set and number not found yet.</span>` : ''}
           ${!a.photoUsed && !a.multi && a.photoId && !(a.edited || {}).cardName && !a.cardNumber ? `<span class="hint">Card number not found from the photo${a.photoId.status === 'error' ? (/answered 5\d\d|unavailable/.test(a.photoId.error || '') ? ' (the card lists are down right now; it tries again in 15 minutes)' : ` (${esc(a.photoId.error)})`) : a.photoId.note ? `: ${esc(a.photoId.note)}` : a.photoId.ebayNote && !/refused the keys|not allowed/.test(a.photoId.ebayNote) ? ` (eBay: ${esc(a.photoId.ebayNote)})` : ''}. Type it in Fix details if you know it.</span>` : ''}
-          ${a.photoUsed ? `<span class="hint">${a.photoId.source === 'ebay' ? 'From eBay image search' : a.photoId.source === 'slab' ? `Read from the ${esc(a.photoId.slab ? a.photoId.slab.grader : 'grading')} label in the photo` : a.photoId.source === 'picture' ? (a.photoId.guessed ? `Closest picture match (of ${a.photoId.matches} ${esc(a.photoId.pokemon)} cards, not certain)` : `Matched by picture (of ${a.photoId.matches} ${esc(a.photoId.pokemon)} cards)`) : a.photoId.guessed ? `Best match (${a.photoId.matches} ${esc(a.photoId.rarity)} cards of this Pokémon, newest picked)` : 'From the photo'}: <strong>${esc(a.photoId.name)}</strong>${a.setName || a.cardNumber ? ' · ' + esc(a.setName || '') + ' ' + esc(a.cardNumber || '') : ''}. Wrong? Fix it in Fix details.</span>` : ''}
+          ${a.photoUsed ? `<span class="hint">${a.photoId.source === 'ebay' ? 'From eBay image search' : a.photoId.source === 'slab' ? `Read from the ${esc(a.photoId.slab ? a.photoId.slab.grader : 'grading')} label in the photo` : a.photoId.source === 'picture' ? (a.photoId.guessed ? `Closest picture match (of ${a.photoId.matches} ${esc(a.photoId.pokemon)} cards, not certain)` : `Matched by picture (of ${a.photoId.matches} ${esc(a.photoId.pokemon)} cards)`) : a.photoId.guessed ? `Best match (${a.photoId.matches} ${esc(a.photoId.rarity)} cards of this Pokémon, newest picked)` : 'From the photo'}: <strong>${esc(a.photoId.name)}</strong>${a.setName || a.cardNumber ? ' · ' + esc(a.setName || '') + ' ' + esc(a.cardNumber ? hashNo(a.cardNumber) : '') : ''}. Wrong? Fix it in Fix details.</span>` : ''}
           ${a.gradeFromPhoto ? `<span class="hint">Graded <strong>${esc(a.grade)}</strong>, read from the slab label in the photo, so prices are for ${esc(a.grade)} copies. Wrong? Fix it in Fix details.</span>` : ''}
           ${a.ebaySold != null ? `<span class="hint">Market value <strong>${money(a.ebaySold)}</strong> (typed in Fix details)</span>` : ''}
-          ${a.cardNumber && (a.ebayAuto?.sales || []).length && !ebayMarket(a) ? `<span class="hint">None of the ${(a.ebayAuto.sales || []).length} eBay AU sales were card ${esc(a.cardNumber)}. Open "eBay AU sold" again: the search now includes the number.</span>` : ''}
+          ${a.cardNumber && (a.ebayAuto?.sales || []).length && !ebayMarket(a) ? `<span class="hint">None of the ${(a.ebayAuto.sales || []).length} eBay AU sales were card ${esc(hashNo(a.cardNumber))}. Open "eBay AU sold" again: the search now includes the number.</span>` : ''}
           ${!a.wholeLot && !a.multi && a.ebaySold == null ? `<div class="src-switch">Price from <button type="button" data-act="src-ebay" aria-pressed="${a.priceSource !== 'pc'}">eBay AU</button><button type="button" data-act="src-pc" aria-pressed="${a.priceSource === 'pc'}">PriceCharting</button></div>` : ''}
           ${a.wholeLot && a.ebaySold == null ? `<span class="hint">A whole lot with no single card named, so there's no eBay or PriceCharting price to compare. Type a market value in Fix details if you have one.</span>` : ''}
           ${a.multi && a.items ? `<div class="items">${a.items.map((it, i) => { const ia = itemAuction(a, i), m = ebayMarket(ia); return `<div class="hint">${i + 1}. <strong>${esc(it.name)}</strong>${it.set ? ` · ${esc(it.set)} ${esc(it.number)}` : ''}${it.guessed ? ' <small>(set not certain from the picture)</small>' : ''}<br>${m ? `eBay AU average <strong>${money(m.average)}</strong> · ${m.count} sale${m.count === 1 ? '' : 's'}` : 'No eBay AU price yet'} · <a href="${safeHref(marketLinks(ia)[0][1])}" target="_blank" rel="noopener">eBay AU sold ↗</a></div>`; }).join('')}${multiMarket(a).average != null ? `<div class="hint">Market for all ${a.items.length}: <strong>${money(multiMarket(a).average)}</strong></div>` : `<div class="hint">Open "eBay AU sold" for each card once; the total market price is the sum of them.</div>`}</div>` : ''}
@@ -912,6 +912,8 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
   // The last update after the end (the tracker keeps checking for 10 minutes) records the final bid.
   // You: your Facebook name (read from Facebook, or typed on the tracker). Your bids are matched by it.
   let myName = '';
+  // Card numbers are shown with a "#" in front ("#020", "#19/98"); they're saved and searched without it.
+  const hashNo = n => '#' + String(n || '').replace(/^#\s*/, '');
   const normName = n => String(n || '').toLowerCase().replace(/\s+/g, ' ').trim();
   const mine = a => !!(myName && a.topBidder && normName(a.topBidder) === normName(myName));
   function renderEnded() {
@@ -931,7 +933,7 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
         : !avg ? '<span class="hint">Sold · no market price</span>'
         : `<span class="${bid <= avg ? 'diff-good' : 'diff-bad'}">Sold ${money(Math.abs(avg - bid))} ${bid <= avg ? 'under' : 'over'} (${Math.round(Math.abs(avg - bid) / avg * 100)}%)</span>`;
       const pic = photos(a)[0];
-      const title = esc(a.cardName || 'Untitled auction') + (a.cardNumber ? ` <small class="hint">${esc(a.cardNumber)}</small>` : '');
+      const title = esc(a.cardName || 'Untitled auction') + (a.cardNumber ? ` <small class="hint">${esc(hashNo(a.cardNumber))}</small>` : '');
       return `<tr>
         <td><div class="under-item" data-id="${esc(a.id)}"><div class="thumb">${pic ? `<img src="${esc(pic)}" alt="View photos" data-act="zoom" data-i="0" role="button">` : ''}</div>
           <span>${/\/posts\/\d+/.test(a.postUrl || '') ? `<a href="${safeHref(a.postUrl)}" target="_blank" rel="noopener">${title}</a>` : title}${a.grade ? ' · ' + esc(a.grade) : ''}</span></div></td>
@@ -1342,7 +1344,7 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
         const text = (card.querySelector('[data-field="repaste"]')?.value || '').trim();
         const typedBid = numOrNull(card.querySelector('[data-field="currentBid"]').value);
         const val = f => card.querySelector(`[data-field="${f}"]`).value.trim();
-        const patch = { currentBid: typedBid, manualBid: typedBid !== a.currentBid, cardName: val('cardName'), grade: val('grade'), cardNumber: val('cardNumber').toUpperCase(), setName: val('setName'),
+        const patch = { currentBid: typedBid, manualBid: typedBid !== a.currentBid, cardName: val('cardName'), grade: val('grade'), cardNumber: val('cardNumber').toUpperCase().replace(/^#\s*/, ''), setName: val('setName'),
           reserve: numOrNull(val('reserve')), zone: val('zone'), qty: numOrNull(val('qty')), ebaySold: numOrNull(val('marketValue')) };
         if (patch.reserve != null) patch.hasReserve = true;
         const ends = wallToIso(val('ends'), patch.zone);
