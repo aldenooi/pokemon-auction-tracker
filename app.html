@@ -214,8 +214,6 @@ ol.sales li.dropped { text-decoration: line-through; }
 .app-nav a:hover { color: var(--accent); }
 @media (max-width: 640px) { .app-nav { padding-right: 0; margin-top: 22px; } }
 .donate:hover { background: var(--label); color: var(--label-ink); }
-.ad-slot { min-height: 90px; display: grid; place-items: center; overflow: hidden; }
-.ad-slot.ad-preview { border: 2px dashed var(--line); border-radius: 10px; color: var(--muted); font-size: .85rem; }
 .site-foot { border-top: 1px solid var(--line); padding-top: 16px; color: var(--muted); font-size: .82rem; display: grid; gap: 8px; }
 .site-foot nav { display: flex; flex-wrap: wrap; gap: 6px 16px; }
 .site-foot a { color: var(--accent); }
@@ -250,7 +248,6 @@ ol.sales li.dropped { text-decoration: line-through; }
       <span class="status" id="savedStatus"></span>
     </div>
   </header>
-  <aside class="ad-slot" data-slot="top" aria-label="Advertisement" hidden></aside>
 
   <section class="watch" id="meBox" hidden aria-labelledby="meTitle">
     <div class="watch-text">
@@ -396,17 +393,17 @@ ol.sales li.dropped { text-decoration: line-through; }
     </div>
     <div class="grid" id="grid"></div>
   </section>
-  <aside class="ad-slot" data-slot="bottom" aria-label="Advertisement" hidden></aside>
   <footer class="site-foot">
     <nav aria-label="Site">
       <a href="index.html" data-site-link>Home</a>
       <a href="guide.html" data-site-link>Guide</a>
       <a href="contact.html" data-site-link>Contact</a>
       <a href="privacy.html" data-site-link>Privacy</a>
+      <a href="terms.html" data-site-link>Terms</a>
       <a href="https://github.com/aldenooi/pokemon-auction-tracker" target="_blank" rel="noopener">Source code</a>
       <a data-donate hidden target="_blank" rel="noopener"><span data-donate-label>Buy me a Pokémon pack</span></a>
     </nav>
-    <p>Auctions you add stay in your own browser. Market prices are estimates from recent eBay sales; always check before you bid.</p>
+    <p>Auctions you add stay in your own browser. Market prices are estimates from recent eBay sales and may be wrong; always check before you bid. Not financial advice.</p>
     <p>Not affiliated with or endorsed by Nintendo, The Pokémon Company, Meta or eBay. Pokémon is a trademark of its respective owners.</p>
   </footer>
 </div>

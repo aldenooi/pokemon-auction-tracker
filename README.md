@@ -22,7 +22,7 @@ Australian Pokémon collectors run thousands of auctions inside Facebook groups.
 ## Tech
 
 - JavaScript (ES2020+), HTML and CSS with no framework and no build step
-- Chrome Extension Manifest V3: service worker, content scripts, `chrome.storage`, alarms, context menus
+- Chrome Extension Manifest V3: service worker, content scripts, `chrome.storage`, alarms, context menus (no `tabs` permission, so it can't read your browsing history)
 - Tesseract.js (WebAssembly OCR) for reading card photos in the browser
 - Pokémon TCG API, TCGdex
 - GitHub Pages hosts the dashboard; a small bridge script lets the page read the extension's saved auctions, so parser and UI updates go live on push
@@ -44,7 +44,7 @@ PriceCharting ──pc-content.js───────────────�
 | --- | --- |
 | `parser.js` | Turns a post and its comments into structured auction data |
 | `app.js`, `app.html` | The tracker dashboard |
-| `index.html`, `guide.html`, `contact.html`, `privacy.html`, `site.css` | Website pages: home, how-to guide, contact, privacy |
+| `index.html`, `guide.html`, `contact.html`, `privacy.html`, `terms.html`, `site.css` | Website pages: home, how-to guide, contact, privacy, terms of use |
 | `photo-id.js` | OCR and card-database lookup from auction photos |
 | `extension/content.js`, `extension/fbjson.js` | Read Facebook posts, photos and comments |
 | `extension/background.js` | Service worker: storage, background bid updates, eBay lookups |
@@ -70,14 +70,13 @@ The dashboard is a static site with no build step. Anyone can use it without the
 
 **Hosting on Vercel:** import this repo at vercel.com/new (Framework preset: Other, no build command, output directory `.`). `vercel.json` sets the headers and `.vercelignore` keeps the extension, tests and scripts out of the deployment. Every push to `main` redeploys. The site lives at `https://bidmon.vercel.app` (added under Project → Settings → Domains). The extension connects to it and to the GitHub Pages copy; if Vercel gives the project another address, add it to the `site-bridge.js` match in `extension/manifest.json`. GitHub Pages (Settings → Pages → `main`, root) keeps working too.
 
-The site can carry a donate button and Google AdSense ads. Both are set in [`site-config.js`](site-config.js) and stay hidden while their values are empty, and neither loads inside the extension's own dashboard page.
+The site carries a donate button and contact links, set in [`site-config.js`](site-config.js). They stay hidden while their values are empty.
 
 - **Contact email:** `contactEmail` and `contactSubjectPrefix` drive the contact page's email buttons; every subject starts with the prefix.
 - **Donate button:** paste your Ko-fi (or Buy Me a Coffee / PayPal) `https://` link into `donateUrl`.
-- **Ads (later):** Vercel's free Hobby plan is for non-commercial use, so running ads there needs the Pro plan. AdSense also only approves a domain you own, so add a custom domain first. Then paste the publisher ID (`ca-pub-…`) into `adsenseClient` and two display ad unit IDs into `adSlots`, add an `ads.txt` at the site root with the line AdSense gives you, and add the domain to the `site-bridge.js` match in `extension/manifest.json`.
-- **Security headers:** `vercel.json` sends a Content Security Policy that only lets the site run its own scripts. If you add a new outside service (AdSense, another price API), add its address to the matching part of that policy (`script-src`, `connect-src`, `frame-src`), or the browser will block it. AdSense in particular needs its Google hosts added when you switch it on.
-- Open the site with `?ads=preview` to see where the ad slots sit.
-- [`privacy.html`](privacy.html) covers local storage, the outside services and advertising cookies.
+- **No analytics, ads or tracking.** The site and extension send nothing about their users to us: tracked auctions, Facebook content and settings stay in the browser. Vercel Web Analytics and the AdSense hooks were removed on purpose. If you ever add one back, update [`privacy.html`](privacy.html) first.
+- **Security headers:** `vercel.json` sends a Content Security Policy that only lets the site run its own scripts. If you add a new outside service (another price API), add its address to the matching part of that policy (`script-src`, `connect-src`, `frame-src`), or the browser will block it.
+- [`privacy.html`](privacy.html) lists what stays in the browser and which outside services the browser talks to; [`terms.html`](terms.html) is the terms of use (no warranty, not financial advice, not affiliated, limitation of liability, donations).
 
 ## Development
 

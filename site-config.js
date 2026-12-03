@@ -1,4 +1,4 @@
-/* Settings for the public website: ads and the donate button.
+/* Settings for the public website: contact details and the donate button.
    Everything here is public (it ships to every visitor), so only put IDs here, never passwords or keys.
    Leave a value empty and that part stays hidden, so the site works fine before the accounts exist. */
 window.PAT_SITE = {
@@ -13,12 +13,4 @@ window.PAT_SITE = {
   // 'https://buymeacoffee.com/yourname' or 'https://www.paypal.com/donate/?hosted_button_id=XXXX'.
   donateUrl: 'https://ko-fi.com/aldenooi',
   donateLabel: 'Buy me a Pokémon pack',
-
-  // Google AdSense. After AdSense approves the site, paste your publisher ID ('ca-pub-1234567890123456')
-  // and the ad unit IDs (the data-ad-slot numbers) for the two places ads can show.
-  adsenseClient: '',
-  adSlots: {
-    top: '',     // under the page header
-    bottom: '',  // above the footer
-  },
 };
