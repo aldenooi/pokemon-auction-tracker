@@ -74,10 +74,8 @@ The site can carry a donate button and Google AdSense ads. Both are set in [`sit
 
 - **Contact email:** `contactEmail` and `contactSubjectPrefix` drive the contact page's email buttons; every subject starts with the prefix.
 - **Donate button:** paste your Ko-fi (or Buy Me a Coffee / PayPal) `https://` link into `donateUrl`.
-- **Phone sync:** the laptop extension can send its tracked auctions to a phone (encrypted in the browser with a key that only lives in the pairing link). It needs a free Redis store on the Vercel project: Vercel dashboard → the project → **Storage** → **Create** → **Upstash for Redis** (free plan) → connect it to the project, then redeploy. That adds the `KV_REST_API_URL` and `KV_REST_API_TOKEN` variables that [`api/sync.js`](api/sync.js) reads. The free plan allows 500,000 commands a month; one laptop left on around the clock uses about 130,000, so it suits a handful of users before needing the paid plan.
 - **Ads (later):** Vercel's free Hobby plan is for non-commercial use, so running ads there needs the Pro plan. AdSense also only approves a domain you own, so add a custom domain first. Then paste the publisher ID (`ca-pub-…`) into `adsenseClient` and two display ad unit IDs into `adSlots`, add an `ads.txt` at the site root with the line AdSense gives you, and add the domain to the `site-bridge.js` match in `extension/manifest.json`.
 - **Security headers:** `vercel.json` sends a Content Security Policy that only lets the site run its own scripts. If you add a new outside service (AdSense, another price API), add its address to the matching part of that policy (`script-src`, `connect-src`, `frame-src`), or the browser will block it. AdSense in particular needs its Google hosts added when you switch it on.
-- **Phone sync limits:** `api/sync.js` only answers the site's own pages and the Chrome extension, and each internet address gets 60 calls a minute. If the site moves to a new address, add it to `ALLOWED_ORIGINS` there.
 - Open the site with `?ads=preview` to see where the ad slots sit.
 - [`privacy.html`](privacy.html) covers local storage, the outside services and advertising cookies.
 
