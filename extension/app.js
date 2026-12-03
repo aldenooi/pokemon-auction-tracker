@@ -867,6 +867,7 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
             <button type="button" class="primary" data-act="update">Save</button>
             <span class="row">
               ${a.source === 'facebook' ? '<button type="button" data-act="untrack">Stop tracking</button>' : ''}
+              ${a.source === 'facebook' ? '<button type="button" data-act="copy-saved" title="Copies what the tracker saved for this auction, to send when something reads wrong">Copy saved data</button>' : ''}
               <button type="button" data-act="delete">Remove</button>
               <button type="button" data-act="confirm-delete" class="primary" hidden>Yes, remove</button>
             </span>
@@ -1323,6 +1324,18 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
       if (act === 'src-ebay' || act === 'src-pc') updateField(a, { priceSource: act === 'src-pc' ? 'pc' : 'ebay' });
       if (act === 'update-now') { chrome.runtime.sendMessage({ type: 'update-now', id: a.id }); e.target.textContent = 'Updating…'; }
       if (act === 'recheck') chrome.runtime.sendMessage({ type: 'ebay-check', id: a.id, force: true });
+      if (act === 'copy-saved') {
+        // What was saved for this auction (minus big page copies and photos), plus what the tracker made of it.
+        (async () => {
+          const raw = (await chrome.storage.local.get('auction:' + a.id))['auction:' + a.id] || {};
+          const { pcPage, debug, image, images, albumImages, ownImages, allComments, ebayAuto, ebayItems, pc, ...keep } = raw;
+          if (keep.photoId) keep.photoId = { ...keep.photoId, text: (keep.photoId.text || '').slice(0, 200) };
+          const shown = { cardName: a.cardName, setName: a.setName, cardNumber: a.cardNumber, grade: a.grade, endsAt: a.endsAt, zone: a.zone, photoUsed: a.photoUsed, sellerTitle: a.sellerTitle };
+          const json = JSON.stringify({ saved: keep, shown, comments: (allComments || []).length, page: location.href.split('?')[0], at: new Date().toISOString() }, null, 1);
+          try { await navigator.clipboard.writeText(json); e.target.textContent = 'Copied ✓'; }
+          catch { e.target.textContent = 'Copy failed'; }
+        })();
+      }
       if (act === 'update') {
         const text = (card.querySelector('[data-field="repaste"]')?.value || '').trim();
         const typedBid = numOrNull(card.querySelector('[data-field="currentBid"]').value);
