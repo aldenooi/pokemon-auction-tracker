@@ -1004,7 +1004,7 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
     if (window.PatGroups && a.postUrl && PatGroups.isSupported(a.postUrl) === false) out.parseWarnings.unshift({ code: 'group', message: `It's from a group the tracker isn't made for (it reads ${PatGroups.names})` });
     // A title as long as a sentence is post text, not an item name (usually a whole lot with no
     // single card named): it's shown as "Lot #1", "Lot #2"… instead. Numbers are given after all cards are read.
-    out.wholeLot = !edited.cardName && !out.cardNumber && !out.grade && ((out.cardName || '').length > 70 || (out.cardName || '').split(/\s+/).length > 10 || /^Auction by /.test(out.cardName || ''));
+    out.wholeLot = !edited.cardName && !out.cardNumber && !parsed.cardNumber && !out.grade && ((out.cardName || '').length > 70 || (out.cardName || '').split(/\s+/).length > 10 || /^Auction by /.test(out.cardName || ''));
     if (!edited.qty) out.qty = out.wholeLot ? null : lotQty(out.cardName || '');
     if (!edited.cardNumber && parsed.cardNumber) out.cardNumber = parsed.cardNumber;
     if (!edited.setName && parsed.setName) out.setName = parsed.setName;
@@ -1040,6 +1040,18 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
         if (!edited.setName && (!pid.guessed || pid.setFromPost)) out.setName = pid.set;
         out.wholeLot = false;
         if (!edited.qty) out.qty = lotQty(out.sellerTitle || out.cardName || '');
+      }
+    }
+    // A single card shows as its name, with the number beside it and the set underneath ("MAGIKARP 19/98 / Ancient
+    // Origins"): a set named in the title moves to the set line. Not for lots, sealed product or several cards.
+    if (!out.multi && !out.wholeLot && !edited.cardName && window.PhotoId && window.PhotoId.splitSet &&
+        !/\b(etb|elite trainer|booster|box|bundle|tin|collection|pack|sealed|blister|case|display|lot|binder|bulk|cards)\b|\b\d+\s*x\b|\bx\s*\d+\b/i.test(out.cardName || '')) {
+      const sp = window.PhotoId.splitSet(out.cardName);
+      if (sp && (!out.setName || edited.setName || normName(out.setName) === normName(sp.set) || out.setFromTitle)) {
+        if (!out.sellerTitle) out.sellerTitle = out.cardName;
+        // With a card number the rarity words are just description ("Full Art Holo Ultra Rare").
+        out.cardName = out.cardNumber ? (sp.name.replace(/\b(full art|holo(foil)?|ultra rare|secret rare|rare|reverse holo)\b/gi, ' ').replace(/\s+/g, ' ').trim() || sp.name) : sp.name;
+        if (!edited.setName && !out.setName) { out.setName = sp.set; out.setFromTitle = true; }
       }
     }
     // End time and anti-snipe (rule read from the post, e.g. "+5 mins within the last 5 mins").

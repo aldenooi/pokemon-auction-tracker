@@ -404,6 +404,24 @@ window.PhotoId = (() => {
     if (found) return { ...slabOut, ...(await fitHint(found, fetchJson)), distinct: found.guessed !== undefined ? 1 : nums.length, text: excerpt };
     return pokemon || named ? { ...slabOut, status: 'partial', pokemon: pokemon || named, distinct: nums.length, text: excerpt, note } : { ...slabOut, status: 'none', text: excerpt, note };
   }
+  // The set a single card's title names, and the title without it: "Gyarados XY Evolutions" → Gyarados, Evolutions.
+  // Set names that are also Pokémon or numbers ("Arceus", "151") are left alone.
+  const AMBIGUOUS = /^(151|Dragon|Arceus|Deoxys|Pokemon GO)$/;
+  function splitSet(title) {
+    const t = String(title || '');
+    let m = t.match(/\b(?:pokemon\s+)?30\s?th(?:\s+(?:anniversary|anniv\.?|celebrations?|classic(?:\s+collection)?))?\b/i), name = '30th Celebration';
+    if (!m) {
+      const s = SETS.find(x => !AMBIGUOUS.test(x.n) && x.re.test(t));
+      if (!s) return null;
+      m = t.match(s.re); name = s.n;
+      m = { 0: m[0].slice(m[1].length), index: m.index + m[1].length };
+    }
+    const rest = (t.slice(0, m.index) + ' ' + t.slice(m.index + m[0].length))
+      .replace(/\b(XY|SWSH|SV|SM|BW|DP|HGSS)\s*$/i, '').replace(/^\s*(XY|SWSH|SM|BW)\b/i, '')
+      .replace(/^\s*(19|20)\d\d\b|\b(19|20)\d\d\s*$/g, ' ').replace(/\b(pok[eé]mon\s+tcg\s+card|pok[eé]mon\s+tcg|tcg\s+card|pok[eé]mon\s+card|english|set)\b/gi, ' ')
+      .replace(/[\s\-–|·,:]+$/, '').replace(/^[\s\-–|·,:]+/, '').replace(/\s+/g, ' ').trim();
+    return rest.length >= 3 ? { set: name, name: rest } : null;
+  }
   const normWords = s => String(s || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(w => w.length > 1);
-  return { identify, identifyMany, slabIn, pokemonAll, fromTitles, numbersIn, pokemonIn, setPostText };
+  return { identify, identifyMany, slabIn, splitSet, pokemonAll, fromTitles, numbersIn, pokemonIn, setPostText };
 })();
