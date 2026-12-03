@@ -597,5 +597,6 @@
     "postage": 15
   },
   "139-real-psyduck-hash-number.txt": { "now": "2026-12-03T04:00:00Z", "card": "Misty's Psyduck", "number": "193", "grade": "PSA 9", "reserve": "none", "ends": "2026-12-03T11:00:00.000Z", "postage": 12 },
-  "140-real-pikachu-emoji-headline.txt": { "now": "2026-12-03T04:00:00Z", "card": "Seq Set Pikachu", "grade": "PSA 10", "ends": "2026-12-03T11:00:00.000Z", "postage": 10 }
+  "140-real-pikachu-emoji-headline.txt": { "now": "2026-12-03T04:00:00Z", "card": "Seq Set Pikachu", "grade": "PSA 10", "ends": "2026-12-03T11:00:00.000Z", "postage": 10 },
+  "141-real-booster-box-no-reserve-auction-title.txt": { "now": "2026-12-03T04:00:00Z", "card": "Delta Reign Booster Box", "reserve": "none", "ends": "2026-12-03T11:30:00.000Z", "postage": 20 }
 }

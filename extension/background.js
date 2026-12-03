@@ -124,14 +124,18 @@ async function onAuctionSeen(p, fromTabId, track) {
   a.lastSeenAt = p.seenAt;
   a.extendedTo = null;
 
-  // Bids: the highest dollar comment we've ever seen wins (comments can scroll out of view).
-  if (parsed.currentBid != null && (a.currentBid == null || parsed.currentBid > a.currentBid || a.manualBid)) {
+  // Read from the post's own page with at least as many comments as Facebook says it has: that's every comment as
+  // it is now. It replaces what was kept, so a bid edited afterwards ("750" changed to "250") or deleted doesn't linger.
+  const complete = p.exact && (p.comments || []).length > 0 && (p.comments || []).length >= (a.commentTotal || 0);
+  // Bids: the highest dollar comment we've ever seen wins (comments can scroll out of view), unless this reading has them all.
+  if (complete && !a.manualBid) { a.currentBid = parsed.currentBid; a.topBidder = parsed.topBidder; a.bidCount = parsed.bidCount; }
+  else if (parsed.currentBid != null && (a.currentBid == null || parsed.currentBid > a.currentBid || a.manualBid)) {
     if (a.currentBid == null || parsed.currentBid > a.currentBid) a.lastBidAt = p.seenAt;
     a.currentBid = parsed.currentBid;
     a.topBidder = parsed.topBidder;
     a.manualBid = false;
   }
-  a.bidCount = Math.max(a.bidCount || 0, parsed.bidCount);
+  if (!complete) a.bidCount = Math.max(a.bidCount || 0, parsed.bidCount);
   a.commentsRead = (p.comments || []).length;
   // Facebook's own comment count ("15 comments"), to show whether every comment was read.
   if (p.commentTotal) a.commentTotal = p.commentTotal;
@@ -144,7 +148,9 @@ async function onAuctionSeen(p, fromTabId, track) {
   // out comments an older version took from other posts (a wrong current bid). Later readings add to them.
   const fresh = a.commentFix !== 1 && (p.comments || []).length > 0;
   if (fresh) a.commentFix = 1;
-  const known = new Map((fresh ? [] : a.allComments || []).map(c => [c.name + '|' + c.text, c]));
+  const prev = new Map((a.allComments || []).map(c => [c.name + '|' + c.text, c]));
+  const known = new Map((fresh || complete ? [] : a.allComments || []).map(c => [c.name + '|' + c.text, c]));
+  if (complete) for (const c of p.comments) { const o = prev.get(c.name + '|' + c.text); if (o) known.set(c.name + '|' + c.text, { ...o, at: c.at || o.at || null }); }
   for (const c of p.comments || []) {
     const k = c.name + '|' + c.text, old = known.get(k);
     if (!old) known.set(k, { name: c.name, text: c.text, at: c.at || null, seen: p.seenAt });

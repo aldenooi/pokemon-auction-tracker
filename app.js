@@ -1034,7 +1034,9 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
       const sealed = !longTitle && /\b(etb|elite trainer|booster|box|bundle|tin|collection|pack|sealed|blister)\b/i.test(out.cardName || '');
       // An uncertain picture match never replaces a title that already names the Pokémon (or gives a number).
       const titleNames = !longTitle && !!pid.pokemon && new RegExp(`(^|[^a-z])${pid.pokemon.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z])`, 'i').test(out.cardName || '');
-      if (!sealed && pid.distinct === 1 && !(pid.guessed && (out.cardNumber || titleNames))) {
+      // A guess between look-alikes only names a post that names nothing itself ("Auction by …").
+      const namesNothing = !out.cardName || /^Auction by /.test(out.cardName);
+      if (!sealed && pid.distinct === 1 && !(pid.guessed && (out.cardNumber || titleNames || !namesNothing))) {
         out.photoUsed = 'name';
         if (normName(out.cardName) !== normName(pid.name)) out.sellerTitle = out.cardName;
         out.cardName = pid.name;

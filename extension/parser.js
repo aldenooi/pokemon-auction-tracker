@@ -213,7 +213,17 @@
   // Sellers usually put the item in its own block between separator lines; take the first block
   // that isn't housekeeping, up to the first line that lists contents ("20 X RAWS").
   function titleFromBlocks(postLines) {
-    const lines = postLines.map(l => ({ raw: l, text: clean(l) }));
+    // "Delta Reign booster box no reserve auction", "1x Delta Reign Booster Box (Auction 1 out of 5)": the item
+    // with the auction words around it taken off, so the line isn't skipped as boilerplate.
+    const unlabel = t => {
+      const u = t.replace(/\(?\s*auction\s*#?\d+\s*(?:out of|of|\/)\s*\d+\s*\)?/gi, ' ')
+        .replace(/(?:\s*[-–|,]?\s*\b(?:no\s*reserve|nr|same\s*day|next\s*day|flash|auction|ends?\s+tonight)\b)+\s*$/i, '')
+        .replace(/^\s*(?:\b(?:no\s*reserve|nr|same\s*day|next\s*day|flash|auction)\b\s*[-–:|,]?\s*)+/i, '').replace(/\s+/g, ' ').trim();
+      // Only when an item is left, not just the auction's hype ("Mad Monday", "Flash Same Day Crazy").
+      const left = u.replace(NOISE, ' ').replace(/\b(crazy|epic|massive|wild|wacky|hype|weekend|week|mon|tues?|wed|thurs?|fri|sat|sun)(day)?\b/gi, ' ').match(/[a-z]{3,}/gi) || [];
+      return u !== t && left.length >= 2 && !BOILER.test(u) ? u : t;
+    };
+    const lines = postLines.map(l => ({ raw: l, text: unlabel(clean(l)) }));
     const picked = [];
     for (const l of lines) {
       // "Wednesday Auction Lot 5 - Prismatic ETB": drop the auction label and keep the item after it.
