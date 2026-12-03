@@ -801,7 +801,7 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
     return `
     <article class="slab${cd.ended ? ' ended' : ''}" data-id="${esc(a.id)}">
       <div class="label">
-        <span class="name">${esc(a.cardName || a.title || 'Untitled auction')}${a.cardNumber ? ` <small class="cardno">${esc(hashNo(a.cardNumber))}</small>` : ''}${a.setName ? `<small class="setname">${esc(a.setName)}</small>` : ''}</span>
+        <span class="name">${esc(a.cardName || a.title || 'Untitled auction')}${a.cardNumber ? ` <small class="cardno">${esc(hashNo(a.cardNumber))}</small>` : ''}${a.setName ? `<small class="setname">${esc(a.setName).replace(/\bJapanese\b/, '<em>Japanese</em>')}</small>` : ''}</span>
         <span class="label-end"><span class="grade">${esc(a.grade || '')}</span><button type="button" class="x" data-act="remove-now" aria-label="Remove ${esc(a.cardName || 'auction')}" title="Remove">✕</button></span>
       </div>
       <div class="window">
