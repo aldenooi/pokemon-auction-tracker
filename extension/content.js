@@ -334,18 +334,12 @@
     const sleep = ms => new Promise(r => setTimeout(r, ms));
     const more = seeMore(post);
     if (more) { more.click(); await sleep(500); }
-    at(20);
-    if (!postLink(post)) wakeLinks(post);
-    // A post whose comments are folded away shows only "12 comments"; open them first.
-    if (!comments(post).length) {
-      const toggle = [...post.querySelectorAll('[role="button"]')].find(b => /^\d+\s+comments?$/i.test(textOf(b)) && !b.closest('[aria-label^="Comment by"]'));
-      if (toggle) toggle.click();
-      for (let i = 0; i < 10 && !comments(post).length; i++) await sleep(300);
-    }
-    at(35);
-    await openComments(post);
+    at(25);
+    if (!postLink(post)) { wakeLinks(post); await sleep(400); }
+    // The comments aren't opened on the page: clicking "12 comments" or "View more comments" makes Facebook
+    // open the post in a pop-up on some pages and not on others. The extension reads every comment from the
+    // post's own page in the background instead, so the page stays as it is.
     at(50);
-    await sleep(500);
   }
   function seeMore(post) {
     return [...post.querySelectorAll('[role="button"]')].find(b => /^See more$/i.test(textOf(b)) && !b.closest('[aria-label^="Comment by"], [aria-label^="Reply by"]')) || null;
