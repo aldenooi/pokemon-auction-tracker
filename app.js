@@ -1046,7 +1046,7 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
     // Origins"): a set named in the title moves to the set line. Not for lots, sealed product or several cards.
     if (!out.multi && !out.wholeLot && !edited.cardName && window.PhotoId && window.PhotoId.splitSet &&
         !/\b(etb|elite trainer|booster|box|bundle|tin|collection|pack|sealed|blister|case|display|lot|binder|bulk|cards)\b|\b\d+\s*x\b|\bx\s*\d+\b/i.test(out.cardName || '')) {
-      const sp = window.PhotoId.splitSet(out.cardName);
+      const sp = window.PhotoId.splitSet(out.cardName, (a.raw || '').split('\n').slice(0, 6).join('\n'));
       if (sp && (!out.setName || edited.setName || normName(out.setName) === normName(sp.set) || out.setFromTitle)) {
         if (!out.sellerTitle) out.sellerTitle = out.cardName;
         // With a card number the rarity words are just description ("Full Art Holo Ultra Rare").

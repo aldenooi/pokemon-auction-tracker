@@ -193,7 +193,13 @@ window.PhotoId = (() => {
     'Hidden Fates', 'Cosmic Eclipse', 'Sword & Shield', 'Rebel Clash', 'Darkness Ablaze', "Champion's Path", 'Vivid Voltage', 'Shining Fates', 'Battle Styles', 'Chilling Reign', 'Evolving Skies',
     'Celebrations', 'Fusion Strike', 'Brilliant Stars', 'Astral Radiance', 'Pokemon GO', 'Lost Origin', 'Silver Tempest', 'Crown Zenith', 'Scarlet & Violet', 'Paldea Evolved', 'Obsidian Flames', '151',
     'Paradox Rift', 'Paldean Fates', 'Temporal Forces', 'Twilight Masquerade', 'Shrouded Fable', 'Stellar Crown', 'Surging Sparks', 'Prismatic Evolutions', 'Journey Together', 'Destined Rivals',
-    'Black Bolt', 'White Flare', 'Mega Evolution', 'Phantasmal Flames']
+    'Black Bolt', 'White Flare', 'Mega Evolution', 'Phantasmal Flames', 'Ascended Heroes',
+    // Japanese sets
+    'VSTAR Universe', 'Shiny Treasure ex', 'Terastal Festival', 'Eevee Heroes', 'VMAX Climax', 'Shiny Star V', 'Blue Sky Stream', 'Fusion Arts', 'Lost Abyss',
+    'Star Birth', 'Space Juggler', 'Time Gazer', 'Dark Phantasma', 'Incandescent Arcana', 'Paradigm Trigger', 'Battle Partners', 'Paradise Dragona', 'Night Wanderer',
+    'Mask of Change', 'Crimson Haze', 'Wild Force', 'Cyber Judge', 'Clay Burst', 'Snow Hazard', 'Ruler of the Black Flame', 'Raging Surf', 'Ancient Roar', 'Future Flash',
+    'Triplet Beat', 'Hot Air Arena', 'Mega Brave', 'Mega Symphonia', 'Inferno X', 'Abyss Eye', 'HeartGold Collection', 'SoulSilver Collection', 'Tag All Stars',
+    'GX Ultra Shiny', 'Dream League', 'Remix Bout', 'Double Blaze', 'Night Unison', 'Full Metal Wall', 'Sky Legend', 'Miracle Twin', 'Alter Genesis']
     .sort((a, b) => b.length - a.length).map(n => ({ n, re: new RegExp(`(^|[^a-z])${esc(n).replace(/ & /g, ' (?:&|and)? ?').replace(/ vs /g, ' (?:vs\\.?|versus) ')}(?![a-z])`, 'i') }));
   const THIRTIETH = { label: '30th Celebration', re: /\b30\s?th\b|30th anniv|celebration/i };
   function setFrom(titles) {
@@ -407,21 +413,29 @@ window.PhotoId = (() => {
   // The set a single card's title names, and the title without it: "Gyarados XY Evolutions" → Gyarados, Evolutions.
   // Set names that are also Pokémon or numbers ("Arceus", "151") are left alone.
   const AMBIGUOUS = /^(151|Dragon|Arceus|Deoxys|Pokemon GO)$/;
-  function splitSet(title) {
+  function splitSet(title, body) {
     const t = String(title || '');
+    const lang = /\bjapanese\b|\bjpn?\b/i.test(t + ' ' + (body || '')) ? ' · Japanese' : '';
     let m = t.match(/\b(?:pokemon\s+)?30\s?th(?:\s+(?:anniversary|anniv\.?|celebrations?|classic(?:\s+collection)?))?\b/i), name = '30th Celebration';
     if (!m) {
       const s = SETS.find(x => !AMBIGUOUS.test(x.n) && x.re.test(t));
-      if (!s) return null;
+      if (!s) {
+        // Not in the title: a set named near the top of the post ("Team rockets Mimikyu psa 10 a ascended heroes").
+        const b = SETS.find(x => !AMBIGUOUS.test(x.n) && x.re.test(body || ''));
+        const n0 = clean(t);
+        if (n0.length < 3) return null;
+        return b ? { set: b.n + lang, name: n0 } : lang ? { set: 'Japanese', name: n0 } : null;
+      }
       m = t.match(s.re); name = s.n;
       m = { 0: m[0].slice(m[1].length), index: m.index + m[1].length };
     }
-    const rest = (t.slice(0, m.index) + ' ' + t.slice(m.index + m[0].length))
+    const rest = clean(t.slice(0, m.index) + ' ' + t.slice(m.index + m[0].length));
+    return rest.length >= 3 ? { set: name + lang, name: rest } : null;
+  }
+  const clean = x => String(x).replace(/\b(japanese|jpn?|unlimited|shadowless)\b/gi, ' ')
       .replace(/\b(XY|SWSH|SV|SM|BW|DP|HGSS)\s*$/i, '').replace(/^\s*(XY|SWSH|SM|BW)\b/i, '')
       .replace(/^\s*(19|20)\d\d\b|\b(19|20)\d\d\s*$/g, ' ').replace(/\b(pok[eé]mon\s+tcg\s+card|pok[eé]mon\s+tcg|tcg\s+card|pok[eé]mon\s+card|english|set)\b/gi, ' ')
-      .replace(/[\s\-–|·,:]+$/, '').replace(/^[\s\-–|·,:]+/, '').replace(/\s+/g, ' ').trim();
-    return rest.length >= 3 ? { set: name, name: rest } : null;
-  }
+      .replace(/\s+[\-–|·,:]+(?=\s)/g, ' ').replace(/[\s\-–|·,:]+$/, '').replace(/^[\s\-–|·,:]+/, '').replace(/\s+(a|an|the|from|in|of)\s*$/i, '').replace(/\s+/g, ' ').trim();
   const normWords = s => String(s || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(w => w.length > 1);
   return { identify, identifyMany, slabIn, splitSet, pokemonAll, fromTitles, numbersIn, pokemonIn, setPostText };
 })();
