@@ -231,8 +231,18 @@
       imageText: [...post.querySelectorAll('img[alt]')].filter(i => !i.closest('[aria-label^="Comment by"], [aria-label^="Reply by"]'))
         .map(i => (i.alt.match(/text that says ['"“‘](.+?)['"”’]\s*$/i) || [])[1]).filter(Boolean),
       comments: allComments(post, text),
+      commentTotal: commentTotal(post),
       seenAt: new Date().toISOString(),
     };
+  }
+  // How many comments Facebook says the post has ("15 comments"), to tell whether all of them were read.
+  function commentTotal(post) {
+    for (const b of post.querySelectorAll('[role="button"], span')) {
+      if (b.closest('[aria-label^="Comment by"], [aria-label^="Reply by"]')) continue;
+      const m = textOf(b).match(/^(\d+)\s+comments?$/i);
+      if (m) return +m[1];
+    }
+    return null;
   }
 
   function hash(s) { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
@@ -244,10 +254,10 @@
   }
 
   // Which posts are tracked, kept in step with the tracker's storage.
-  const tracked = new Set();
+  const tracked = new Set(), readState = new Map();
   function loadTracked(all) {
-    tracked.clear();
-    for (const [k, v] of Object.entries(all)) if (k.startsWith('auction:') && v && v.tracked !== false && !v.dismissed) tracked.add(v.id);
+    tracked.clear(); readState.clear();
+    for (const [k, v] of Object.entries(all)) if (k.startsWith('auction:') && v && v.tracked !== false && !v.dismissed) { tracked.add(v.id); if (v.readStatus) readState.set(v.id, v.readStatus); }
     document.querySelectorAll('.pat-bar').forEach(paintBar);
   }
   try {
@@ -258,8 +268,21 @@
   const BTN = 'padding:6px 12px;border:0;border-radius:999px;color:#fff;font:600 13px system-ui,sans-serif;cursor:pointer;';
   function paintBar(bar) {
     const on = tracked.has(bar.dataset.key);
+    if (bar.dataset.busy && on) return; // "Reading post…" stays until the post has been read
+    // What was read, so there's no need to open the post to check: still reading, or everything it got.
+    const r = readState.get(bar.dataset.key);
+    const fresh = r && Date.now() - Date.parse(r.at) < 90e3;
+    const NOTE = 'font:500 12.5px system-ui,sans-serif;align-self:center;';
+    const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+    const status = !r ? '' : r.state === 'reading' && fresh
+      ? `<span style="${NOTE}color:#65676b">Getting all comments and photos…</span>`
+      : r.state === 'done' && r.total && r.comments < r.total
+      ? `<span style="${NOTE}color:#a15c00">Read ${r.comments} of ${r.total} comments, ${plural(r.bids, 'bid')}. Facebook hid the rest; the tracker keeps checking.</span>`
+      : r.state === 'done'
+      ? `<span style="${NOTE}color:#11804a">All read: ${plural(r.bids, 'bid')}, ${plural(r.comments, 'comment')}, ${plural(r.photos, 'photo')}${r.endsAt ? '' : ', no end time found'}. No need to open the post.</span>`
+      : '';
     bar.innerHTML = on
-      ? `<span style="${BTN}background:#11804a;cursor:default">✓ Tracking</span><button type="button" data-act="stop" style="${BTN}background:#5b647a">Stop</button>`
+      ? `<span style="${BTN}background:#11804a;cursor:default">✓ Tracking</span><button type="button" data-act="stop" style="${BTN}background:#5b647a">Stop</button>${status}`
       : `<button type="button" data-act="track" style="${BTN}background:#c8202f">+ Track this auction</button>`;
   }
 
@@ -284,7 +307,8 @@
       // reserve and postage further down the post can be read, then save it.
       tracked.add(key);
       btn.textContent = 'Reading post…';
-      readPost(post).then(() => { send(post, true); paintBar(bar); flash(bar.querySelector('button')); });
+      bar.dataset.busy = '1';
+      readPost(post).then(() => { send(post, true); delete bar.dataset.busy; paintBar(bar); });
     });
     paintBar(bar);
     const msg = post.querySelector('[data-ad-rendering-role="story_message"], [data-ad-comet-preview="message"], [data-ad-preview="message"]');

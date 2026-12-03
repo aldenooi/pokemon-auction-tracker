@@ -112,6 +112,9 @@ async function onAuctionSeen(p, fromTabId, track) {
   }
   a.bidCount = Math.max(a.bidCount || 0, parsed.bidCount);
   a.commentsRead = (p.comments || []).length;
+  // Facebook's own comment count ("15 comments"), to show whether every comment was read.
+  if (p.commentTotal) a.commentTotal = p.commentTotal;
+  if (track) a.readStatus = { state: 'reading', at: new Date().toISOString() };
   // Every comment ever read, and the words Facebook read off the photos, so the tracker website can
   // re-read the post with its newest rules.
   // Each comment keeps when it was posted (from Facebook) and when it was first read, so the
@@ -132,7 +135,28 @@ async function onAuctionSeen(p, fromTabId, track) {
   if (!a.photoSet && /^\d+$/.test(a.id)) a.photoSet = 'pcb.' + a.id;
   await putAuction(a);
   // Fill in the rest of the post's photos when you press Track/Update, or if they're missing or stale.
-  if (track || !a.photosFetchedAt || a.photoFix !== 2 || Date.now() - new Date(a.photosFetchedAt) > 6 * 3600e3) fetchPhotos(a.id);
+  if (track) finishRead(a.id);
+  else if (!a.photosFetchedAt || a.photoFix !== 2 || Date.now() - new Date(a.photosFetchedAt) > 6 * 3600e3) fetchPhotos(a.id);
+}
+// Right after Track or Update: the post's full page (every comment, without opening a tab) and its photo album,
+// then a note on the auction saying what was read, shown under the Track button so the post needn't be opened to check.
+const finishing = new Set();
+async function finishRead(id) {
+  if (finishing.has(id)) return;
+  finishing.add(id);
+  try {
+    const a = await getAuction(id);
+    if (!a) return;
+    await Promise.all([
+      fetchPhotos(id),
+      /\/posts\/\d+/.test(a.postUrl || '') ? silentCheck(a.postUrl, (a.postUrl.match(/groups\/([^/]+)/) || [])[1], id).catch(() => {}) : null,
+    ]);
+    const now = await getAuction(id);
+    if (!now) return;
+    const comments = Math.max(now.commentsRead || 0, (now.allComments || []).length);
+    now.readStatus = { state: 'done', at: new Date().toISOString(), comments, total: now.commentTotal || null, bids: now.bidCount || 0, photos: (now.images || []).length, endsAt: now.endsAt || null };
+    await putAuction(now);
+  } finally { finishing.delete(id); }
 }
 
 // Same seller and same item title means the same auction, even if one copy was read before
