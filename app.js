@@ -316,9 +316,14 @@ function countdownText(iso) {
   // One card of a several-card auction, priced on its own (eBay AU sold, saved per card).
   const itemAuction = (a, i) => ({ ...a, multi: false, items: null, cardName: a.items[i].name, cardNumber: a.items[i].number, setName: a.items[i].set, ebayQuery: null, qty: 1, ebayAuto: (a.ebayItems || {})[i] || {}, itemIndex: i });
   const multiMarket = a => { const each = a.items.map((_, i) => ebayMarket(itemAuction(a, i))); return each.every(Boolean) ? { average: each.reduce((t, x) => t + x.average, 0), each } : { average: null, each }; };
+  // Several cards in one listing ("Seq Set Pikachu PSA 10", "set of 3", "trio", "x3 slabs"): no one market price.
+  // "4x ETB" is sealed product priced per item, so a count only counts here when it isn't sealed product.
+  const SEVERAL_CARDS = /\b(seq(uential)?\.?\s*set|sequential|complete\s*set|master\s*set|set\s*of\s*\d+|trio|duo|pair|\d+\s*(slabs|cards|singles)|slabs)\b/i;
+  const severalCards = a => !!(a.multi || a.wholeLot || SEVERAL_CARDS.test(a.cardName || '') || SEVERAL_CARDS.test(a.title || '') ||
+    (!productKind(a.cardName) && /\b\d+\s*x\b|\bx\s*\d+\b/i.test(a.cardName || '')));
   const marketSource = a => {
     if (a.ebaySold != null) return 'typed';
-    if (a.multi) return null; // several cards: no one market price to compare with
+    if (severalCards(a)) return null; // several cards: no one market price to compare with
     if (a.wholeLot) return null;
     if (a.priceSource === 'pc') return pcPrice(a) ? 'pc' : null;
     return ebayMarket(a) ? 'ebay' : pcPrice(a) ? 'pc' : null;
@@ -862,9 +867,9 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
 ` : ''}
           ${a.ebaySold != null ? `<span class="hint">Market value <strong>${money(a.ebaySold)}</strong> (typed in Fix details)</span>` : ''}
           ${a.cardNumber && (a.ebayAuto?.sales || []).length && !ebayMarket(a) ? `<span class="hint">None of the ${(a.ebayAuto.sales || []).length} eBay AU sales were card ${esc(hashNo(a.cardNumber))}. Open "eBay AU sold" again: the search now includes the number.</span>` : ''}
-          ${!a.wholeLot && !a.multi && a.ebaySold == null ? `<div class="src-switch">Price from <button type="button" data-act="src-ebay" aria-pressed="${a.priceSource !== 'pc'}">eBay AU</button><button type="button" data-act="src-pc" aria-pressed="${a.priceSource === 'pc'}">PriceCharting</button></div>` : ''}
-          ${(a.wholeLot || a.multi) && a.ebaySold == null ? `<span class="hint">No market price: this listing has more than one card.</span>` : ''}
-          ${a.multi ? '' : a.wholeLot ? '' : a.priceSource === 'pc' ? pcExplain(a) : `${ebayMarket(a) ? ebayExplain(a) : autoText && !pcPrice(a) ? `<span class="hint">${autoText}</span>` : ''}${auto.checkedAt ? `<span class="hint">eBay checked ${esc(ago(auto.checkedAt))}</span>` : ''}${ebayMarket(a) ? '' : pcExplain(a)}`}
+          ${!severalCards(a) && a.ebaySold == null ? `<div class="src-switch">Price from <button type="button" data-act="src-ebay" aria-pressed="${a.priceSource !== 'pc'}">eBay AU</button><button type="button" data-act="src-pc" aria-pressed="${a.priceSource === 'pc'}">PriceCharting</button></div>` : ''}
+          ${severalCards(a) && a.ebaySold == null ? `<span class="hint">No market price: this listing has more than one card.</span>` : ''}
+          ${severalCards(a) ? '' : a.priceSource === 'pc' ? pcExplain(a) : `${ebayMarket(a) ? ebayExplain(a) : autoText && !pcPrice(a) ? `<span class="hint">${autoText}</span>` : ''}${auto.checkedAt ? `<span class="hint">eBay checked ${esc(ago(auto.checkedAt))}</span>` : ''}${ebayMarket(a) ? '' : pcExplain(a)}`}
           <div class="links">${/\/posts\/\d+/.test(a.postUrl || '') ? `<a href="${safeHref(a.postUrl)}" target="_blank" rel="noopener">Facebook post ↗</a>` : ''}${(a.wholeLot || a.multi ? [] : marketLinks(a)).concat(photos(a)[0] && /^https?:/.test(photos(a)[0]) ? [['Image search', lensUrl(photos(a)[0])]] : []).map(([t, u]) => `<a href="${safeHref(u)}" target="_blank" rel="noopener">${t} ↗</a>`).join('')}</div>
         </div>
         <details>
