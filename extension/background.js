@@ -51,12 +51,33 @@ async function onAuctionSeen(p, fromTabId, track) {
       else p = { ...p, key: twin.id };
     }
   }
-  // A reading from a different seller isn't this auction (a neighbouring post that got its id by mistake): ignore it.
-  if (old && !track && old.seller && p.seller && old.seller !== p.seller) return;
+  // Two sellers under one post number: one reading took a neighbouring post's number by mistake (Facebook's
+  // page can put another post's photo link inside a post). The post's own page (p.exact) settles who it is.
+  let reset = false;
+  if (old && old.seller && p.seller && old.seller !== p.seller) {
+    if (p.exact) {
+      // The saved auction was really a different post: keep it as its own card (without the borrowed link
+      // and photos) and start this number over from its own page.
+      if (!old.sellerVerified && old.tracked !== false && !old.dismissed && old.raw) {
+        const moved = { ...old, id: textKey(old.raw), postUrl: null, photoSet: null, images: [], albumImages: [], ownImages: [], image: null, photoId: null, photoNamed: false, movedFrom: old.id,
+          currentBid: null, topBidder: null, bidCount: 0, lastBidAt: null, allComments: [], commentFix: null, sellerVerified: false };
+        if (!(await getAuction(moved.id))) await putAuction(moved);
+      }
+      reset = true;
+    } else if (track && old.sellerVerified) {
+      // You pressed Track on a post that borrowed this number: track it under its own text instead.
+      p = { ...p, key: textKey(p.text), postUrl: null, photoSet: null };
+      old = await getAuction(p.key);
+    } else if (!track) return; // a neighbouring post's reading: ignore it
+  }
   // Only posts you pressed Track on are kept.
   if (track === false) { if (old) await putAuction({ ...old, tracked: false, dismissed: true }); return; }
   if (!track && !(old && old.tracked !== false && !old.dismissed)) return;
-  const a = old ? { ...old } : { id: p.key, addedAt: p.seenAt, source: 'facebook' };
+  const ownAlbum = reset && old.photoSet && old.photoSet.endsWith('.' + p.key); // the album found by this number is this post's
+  const a = reset ? { id: p.key, addedAt: old.addedAt, source: 'facebook', tracked: old.tracked, dismissed: old.dismissed, edited: {},
+      ...(ownAlbum ? { photoSet: old.photoSet, albumImages: old.albumImages || [], images: old.albumImages || [], image: (old.albumImages || [])[0] || null } : {}) }
+    : old ? { ...old } : { id: p.key, addedAt: p.seenAt, source: 'facebook' };
+  if (p.exact) a.sellerVerified = true;
   if (track) { a.tracked = true; a.dismissed = false; }
   a.fingerprint = fp;
 
@@ -157,6 +178,13 @@ async function finishRead(id) {
     now.readStatus = { state: 'done', at: new Date().toISOString(), comments, total: now.commentTotal || null, bids: now.bidCount || 0, photos: (now.images || []).length, endsAt: now.endsAt || null };
     await putAuction(now);
   } finally { finishing.delete(id); }
+}
+
+// The id a post without a known link is kept under (as content.js does): from the start of its text.
+function textKey(text) {
+  const t = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 80).toLowerCase();
+  let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0;
+  return 'h' + (h >>> 0).toString(36);
 }
 
 // Same seller and same item title means the same auction, even if one copy was read before
@@ -324,6 +352,7 @@ async function silentCheck(url, groupId, targetId, track) {
     // A "pfbid…" link has no post number: its own page shows that post first.
     // Never another post on the page: that put other auctions' comments, bids and photos on this card.
     const target = targetId && (posts.find(p => p.key === targetId) || (/^pfbid/.test(targetId) && posts[0]));
+    const exact = !!target && target.key === targetId; // read from that post's own page, by its own number
     if (targetId && !target) return;
     if (track && !target) return;
     if (track === 'auction' && !AUCTION_RE.test(target.text)) return; // found in the background: auctions only
@@ -336,7 +365,7 @@ async function silentCheck(url, groupId, targetId, track) {
       await onAuctionSeen({
         key: p.key,
         postUrl: p.postUrl || (groupId ? `https://www.facebook.com/groups/${groupId}/posts/${p.key}/` : url),
-        seller: p.seller, image: p.image, images: p.images, text: p.text, comments: p.comments, seenAt: report.at, source: 'background',
+        seller: p.seller, image: p.image, images: p.images, text: p.text, comments: p.comments, seenAt: report.at, source: 'background', exact: exact && p === target,
       }, null, track || undefined);
     }
     return target ? target.key : null;
