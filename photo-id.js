@@ -4,7 +4,7 @@
    exactly when the post doesn't name the card. */
 window.PhotoId = (() => {
   const base = new URL('vendor/', document.baseURI).href;
-  let workerP = null, namesP = null;
+  let workerP = null, namesP = null, lastLabel = '';
   const loadScript = src => new Promise((res, rej) => {
     if (window.Tesseract) return res();
     const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('photo reader failed to load')); document.head.append(s);
@@ -29,16 +29,22 @@ window.PhotoId = (() => {
     let text = '';
     for (const [y0, y1, width] of [[0, 1, 1600], [0, 0.3, 1800], [0.7, 1, 1800]]) text += '\n' + (await w.recognize(crop(img, y0, y1, width))).data.text;
     // A graded slab: its label (the top fifth of the slab) is small in most photos, so it's read again on its own,
-    // enlarged a lot. That's where the grade and the "#020" card number are.
-    const b = cardBox(img);
-    if (b.h > b.w * 1.3 && !/\b(GEM\s*-?\s*MT|GEM\s*MINT|MINT|PRISTINE)\b[^\d\n]{0,6}\d/i.test(text) || !/#\s?\w*\d/.test(text)) {
-      if (b.h > b.w * 1.2) {
-        const lab = { x: b.x, y: b.y, w: b.w, h: b.h * 0.24 };
+    // enlarged a lot. That's where the grade and the "#020" card number are. Two cuts: the top of the slab as found
+    // against the background, and the top third of the whole photo (for when the slab fills the photo or the
+    // background is busy and the slab's edges can't be found).
+    const looksGraded = /\b(PSA|CGC|BGS|BECKETT|TAG|GEM\s*-?\s*M|MINT|PRISTINE)\b/i.test(text);
+    if (!/#\s?[A-Z]{0,5}-?\d/i.test(text)) {
+      const b = cardBox(img), cuts = [];
+      if (b.h > b.w * 1.2) cuts.push({ x: b.x, y: b.y, w: b.w, h: b.h * 0.24 });
+      if (looksGraded || cuts.length) cuts.push({ x: 0, y: 0, w: img.naturalWidth, h: img.naturalHeight * 0.34 });
+      for (const lab of cuts) {
         const sc = Math.min(8, 2400 / lab.w), c = document.createElement('canvas');
         c.width = Math.round(lab.w * sc); c.height = Math.round(lab.h * sc);
         const g = c.getContext('2d'); g.filter = 'grayscale(1) contrast(1.6)';
         g.drawImage(img, lab.x, lab.y, lab.w, lab.h, 0, 0, c.width, c.height);
-        text += '\n' + (await w.recognize(c)).data.text;
+        const got = (await w.recognize(c)).data.text;
+        lastLabel += '\n' + got; text += '\n' + got;
+        if (/#\s?[A-Z]{0,5}-?\d/i.test(got)) break;
       }
     }
     return text;
@@ -56,37 +62,50 @@ window.PhotoId = (() => {
   }
   // A graded slab's label, read off the photo: "2020 POKEMON SWSH JP #xxx / MARNIE'S MORPEKO / GEM MT 10".
   // Gives the grader and grade, and the card name and set as the grader wrote them.
-  const STRONG = String.raw`GEM\s*-?\s*MT|GEM\s*MINT|PRISTINE|NM\s*-?\s*MT|EX\s*-?\s*MT|VG\s*-?\s*EX|MINT|AUTHENTIC`;
+  const STRONG = String.raw`[GC]EM\s*-?\s*MT|GEM\s*MINT|PRISTINE|NM\s*-?\s*MT|EX\s*-?\s*MT|VG\s*-?\s*EX|MINT|AUTHENTIC`;
   const GRADE_WORDS = String.raw`GEM\s*-?\s*MT|GEM\s*MINT|PRISTINE|MINT|NM\s*-?\s*MT|NM|EX\s*-?\s*MT|EX|VG\s*-?\s*EX|VG|GOOD|FAIR|PR|POOR|AUTHENTIC`;
+  const editDist = (a, b) => {
+    let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) { const cur = [i]; for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; }
+    return prev[b.length];
+  };
   function slabIn(text) {
     const t = String(text || '');
     // The grade: "GEM MT 10", with room for a few misread characters between ("GEM MT Ii 10").
     const GAP = String.raw`[^\d\n#]{0,6}(?:\n[^\d\n#]{0,3})?`, N = String.raw`(10|9\.5|[1-9](?:\.5)?)(?![\d.])`;
     let g = t.match(new RegExp(String.raw`(?:^|[^A-Z])(${STRONG})${GAP}${N}`, 'i'));
     if (!g) { const r = t.match(new RegExp(String.raw`(?:^|[^\d.#])${N}\s{0,3}(${STRONG})\b`, 'i')); if (r) g = [r[0], r[2], r[1]]; } // BGS/CGC: "9.5 GEM MINT"
+    // PSA's two-column label read line by line: "IVYSAUR GEM MT" then "ILLUSTRATION RARE 10" (the grade ends the next line).
+    if (!g) g = t.match(new RegExp(String.raw`(?:^|[^A-Z])(${STRONG})[^\d\n#]{0,4}\n[^\d\n#]{0,30}?${N}[^\S\n]*(?=\n|$)`, 'i'));
     if (!g) g = t.match(new RegExp(String.raw`(?:^|[^A-Z])(${GRADE_WORDS})${GAP}${N}`, 'i'));
     let labelLine = t.match(/(?:^|\n)[^\n]*?\b((?:19|20)\d\d)\s+(?:POKEMON|POKÉMON|P\.?\s?M\.?)\b([^\n]*)/i);
     // Not the "©2020 Pokémon/Nintendo/Creatures" line every card has printed at the bottom.
-    if (labelLine && (/^\s*\//.test(labelLine[2]) || /nintendo|creatures|game\s*freak|©/i.test(labelLine[0]))) labelLine = null;
+    if (labelLine && (/^\s*\//.test(labelLine[2]) || /nintendo|creatures|game\s*freak|©\s*(?:19|20)\d\d\s*P/i.test(labelLine[0]))) labelLine = null;
     let grader = /\bPSA\b/i.test(t) ? 'PSA' : /BECKETT|\bBGS\b/i.test(t) ? 'BGS' : /\bCGC\b/i.test(t) ? 'CGC' : /\bTAG\b/.test(t) ? 'TAG' : '';
     // "GEM MT" (with "MT") is how PSA writes it; a year + POKEMON label line is PSA's layout too.
     if (!grader && g && (/MT/i.test(g[1]) || labelLine)) grader = 'PSA';
     if (!grader || !g) return null;
-    const out = { grader, grade: g[2], words: g[1].replace(/\s+/g, ' ').toUpperCase() };
+    const out = { grader, grade: g[2], words: g[1].replace(/\s+/g, ' ').toUpperCase().replace(/^CEM/, 'GEM') };
     // The card number is the "#020" on the label, wherever the grader prints it.
-    const num = t.match(/#\s?([A-Z]{0,5}-?\d{1,4}[A-Z]?)\b/i);
-    if (num) out.number = num[1].toUpperCase();
+    let num = t.match(/#\s?([A-Z]{0,5}-?\d{1,4}[A-Z]?)\b/i);
+    // The "#" is often misread ("H064", "*064", "£064", "4064"): on the label's own line, the number at its end.
+    // The "#" is often misread ("H064", "©2064", "0064"): then it's the number at the end of the label's first line.
+    // Label numbers are at most 3 digits, so a 4th digit in front is the misread "#".
+    if (!num && labelLine) num = labelLine[2].match(/(?:^|[^\w])[H*£%©@]?\s?(\d{2,4})\s*$/) || labelLine[2].match(/[H*£%©@]\s?(\d{2,4})\b/);
+    if (num) out.number = num[1].toUpperCase().replace(/^\d(?=\d{3}$)/, '');
     out.japanese = /\bJP\b|\bJPN\b|JAPANESE/i.test(labelLine ? labelLine[2] : t);
     if (labelLine) {
       const rest = labelLine[2];
       out.year = labelLine[1];
-      out.set = rest.replace(/#.*$/, '').replace(/[^A-Za-z0-9 &'.\-]/g, ' ').replace(/\s+/g, ' ').trim();
+      out.set = rest.replace(/#.*$/, '').replace(/\s*[H*£%©@]?\s?\d{2,4}\s*$/, '').replace(/[^A-Za-z0-9 &'.\-]/g, ' ').replace(/\s+/g, ' ').trim();
       // The card's name: on the next line, or after the number when the label was read as one line.
       const sameLine = (rest.match(/#\s?\w+\s*(.*)$/) || [])[1] || '';
       const after = [sameLine, ...t.slice(labelLine.index + labelLine[0].length).split('\n')].map(x => x.trim()).filter(x => /[A-Za-z]{3}/.test(x));
       if (after.length) {
         let cut = after[0].search(new RegExp(String.raw`\b(${STRONG})\b`, 'i'));
-        if (cut < 0) cut = after[0].search(new RegExp(String.raw`\b(${GRADE_WORDS})\b(?=[^\d\n]{0,6}(10|9\.5|[1-9](\.5)?)\b|\s*$)`, 'i'));
+        if (cut < 0) cut = after[0].search(new RegExp(String.raw`\b(${GRADE_WORDS})\b(?=[^\d\n]{0,6}(10|9\.5|[1-9](\.5)?)\b)`, 'i'));
+        // A grade word ending the line ("... NM-MT"), but not "EX", which ends card names ("CHARIZARD EX").
+        if (cut < 0) { const m = after[0].match(new RegExp(String.raw`\b(${GRADE_WORDS})\s*$`, 'i')); if (m && !/^EX$/i.test(m[1])) cut = m.index; }
         const name = (cut > 0 ? after[0].slice(0, cut) : after[0]).replace(/#\s?\w+/g, '').replace(/[^A-Za-z0-9 '&.\-/é]/g, ' ').replace(/\s+/g, ' ').trim()
           .replace(/^(FA|SR|AR|SAR|SIR)\//i, '').replace(/[-\s]*\b(HOLO|REV\.?\s*HOLO|REVERSE HOLO|1ST EDITION|1ST ED\.?)\b.*$/i, '').replace(/^[^A-Za-z]+/, '').trim();
         if (/[A-Za-z]{3}/.test(name) && name.length <= 40) out.name = name.toLowerCase().replace(/(^|[\s\-/(])([a-zé])/g, (m, a, b) => a + b.toUpperCase()).replace(/\b(Ex|Gx|Vmax|Vstar|V)\b/g, x => x === 'Ex' ? 'ex' : x.toUpperCase());
@@ -404,13 +423,20 @@ window.PhotoId = (() => {
 
   async function identify(dataUrls, fetchJson, title, fetchImg) {
     let text = '', pokemon = null, nums = [];
+    lastLabel = '';
     for (const d of dataUrls) {
       text += await readText(d);
       pokemon = await pokemonIn(text); nums = numbersIn(text);
       if (nums.length) break;
     }
     const slab = slabIn(text);
-    if (slab && slab.name) pokemon = (await pokemonIn(slab.name)) || pokemon;
+    if (slab && slab.name) {
+      const inSlab = await pokemonIn(slab.name);
+      // A misread letter ("VYSAUR"): the Pokémon the title or the rest of the photo names, when it's within 2 letters.
+      const alt = !inSlab && (pokemon || (await titlePokemon(title)));
+      if (alt) slab.name = slab.name.replace(/^\S+(?:\s\S+)?/, w => { for (const part of [w, w.split(' ')[0]]) if (editDist(part.toLowerCase(), alt.toLowerCase()) <= 2) return alt + w.slice(part.length); return w; });
+      pokemon = inSlab || (await pokemonIn(slab.name)) || pokemon;
+    }
     // The photo first; the post's title only if the photo didn't show a Pokémon's name.
     const named = pokemon || (await titlePokemon(title));
     let found = nums.length ? await lookup(named, nums, fetchJson, title) || await lookup(pokemon, nums, fetchJson, title) : null;
@@ -420,7 +446,7 @@ window.PhotoId = (() => {
     if ((!found || found.guessed) && (named || pokemon)) {
       try { const p = await byPicture(named || pokemon, dataUrls[0], fetchJson, fetchImg, slab); if (p && (!found || !p.guessed)) found = p; } catch (e) { note = note || 'picture compare failed'; }
     }
-    const excerpt = text.replace(/\s+/g, ' ').trim().slice(0, 200);
+    const excerpt = text.replace(/\s+/g, ' ').trim().slice(0, 200) + (lastLabel.trim() ? ' | label: ' + lastLabel.replace(/\s+/g, ' ').trim().slice(0, 200) : '');
     // A slab label names the card outright: it beats a picture guess, and a card-list match has to agree with it.
     if (slab && slab.name) {
       const mon = (await pokemonIn(slab.name)) || named || pokemon;
