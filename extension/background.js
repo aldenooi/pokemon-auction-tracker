@@ -272,6 +272,14 @@ async function checkEbay(id) {
 // Update a tracked post when you press Update in the tracker: fetch the post's page with your
 // Facebook login, without opening a tab, and read the post and comments from the data in it.
 const AUCTION_RE = /auction|\bbids?\b|reserve|\bSB\b|starting\s*bid/i;
+// Found in the background (no Track press): a keyword alone isn't enough ("reserve your copy", "bid farewell"),
+// so it must also have an auction's own wording ("no reserve", "SB", "ends 8pm", increments) or a starting bid,
+// buy-now price or end time the reader can find.
+function looksLikeAuction(text) {
+  if (!AUCTION_RE.test(text || '')) return false;
+  if (/\bauction|\bno\s*reserve|\breserve\s*[:=-]?\s*\$|\bSB\b|starting\s*bid|\bincrements?\b|anti\s*-?\s*snipe|\bends?\s*(?:at|on|:)?\s*\d/i.test(text)) return true;
+  try { const p = self.AuctionParser.parse(text); return !!(p.startBid != null || p.buyNow != null || p.endsAt || (p.bids || []).length); } catch { return true; }
+}
 // All the photos in a post's album, read from Facebook's album page in the background (no tab).
 async function fetchPhotos(id) {
   const a = await getAuction(id);
@@ -361,11 +369,11 @@ async function silentCheck(url, groupId, targetId, track) {
     const exact = !!target && target.key === targetId; // read from that post's own page, by its own number
     if (targetId && !target) return;
     if (track && !target) return;
-    if (track === 'auction' && !AUCTION_RE.test(target.text)) return; // found in the background: auctions only
+    if (track === 'auction' && !looksLikeAuction(target.text)) return; // found in the background: auctions only
     if (target && /^\d+$/.test(targetId)) target.key = targetId;
     report.comments = 0;
     for (const p of target ? [target] : posts) { // checking one auction: ignore the other posts on that page
-      if (!target && !AUCTION_RE.test(p.text)) continue;
+      if (!target && !looksLikeAuction(p.text)) continue;
       report.comments = (report.comments || 0) + p.comments.length;
       report.auctions++;
       await onAuctionSeen({

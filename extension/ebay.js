@@ -40,7 +40,7 @@
       // A crossed-out price is the asking price of a "Best offer accepted" sale, not what it sold for.
       if (/STRIKETHROUGH|line-through|<s>|<del>/i.test(priceM[0] + priceM[1])) continue;
       const linkM = chunk.match(/href="(https:\/\/www\.ebay\.com(?:\.au)?\/itm\/[^"?]+)/);
-      sales.push({ title, price, currency: /US\s*\$/.test(priceText) ? 'USD' : 'AUD', soldDate: dateM ? dateM[1] : '', url: linkM ? linkM[1] : '' });
+      sales.push({ title, price, currency: /US\s*\$/.test(priceText) ? 'USD' : 'AUD', soldDate: dateM ? dateM[1] : '', url: linkM ? linkM[1] + '?nordt=true&orig_cvip=true' : '' });
     }
     return sales;
   }

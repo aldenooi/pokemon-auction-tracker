@@ -339,6 +339,9 @@ function countdownText(iso) {
   // the 10 most recent sales from the 90 days before the auction was posted (widened to 180 or
   // 365 days if there are fewer than 3), dropping the highest and lowest when there are 5 or more.
   const DAY = 86400e3;
+  // eBay sends an ended listing's link on to the seller's live copy of it unless told not to ("nordt"), so a
+  // sale's link opens the sold record itself.
+  const soldLink = u => /\/itm\//.test(u) && !/nordt=/.test(u) ? u + (u.includes('?') ? '&' : '?') + 'nordt=true&orig_cvip=true' : u;
   function ebayMarket(a) {
     const auto = a.ebayAuto || {};
     let all = (auto.sales || []).filter(s => s.currency !== 'USD' && s.price > 0).map(s => ({ ...s, t: Date.parse(s.soldDate) || null }));
@@ -390,7 +393,7 @@ function countdownText(iso) {
       `Average of the remaining ${m.kept.length}: ${money(m.average)}.`,
       q > 1 ? `This lot has ${q} items, so the market value is ${money(m.average)} × ${q} = ${money(m.average * q)}.` : '',
     ].filter(Boolean).join(' ');
-    const list = m.used.map(x => `<li${m.dropped.includes(x) ? ' class="dropped"' : ''}>${x.t ? shortDate(x.t) : '?'} · ${money(x.price)} · ${x.url ? `<a href="${safeHref(x.url)}" target="_blank" rel="noopener">${esc(x.title || 'listing')}</a>` : esc(x.title || '')}</li>`).join('');
+    const list = m.used.map(x => `<li${m.dropped.includes(x) ? ' class="dropped"' : ''}>${x.t ? shortDate(x.t) : '?'} · ${money(x.price)} · ${x.url ? `<a href="${safeHref(soldLink(x.url))}" target="_blank" rel="noopener">${esc(x.title || 'listing')}</a>` : esc(x.title || '')}</li>`).join('');
     return `<span class="hint">eBay AU average <strong>${money(m.average)}</strong>${total} · ${m.count} sales, ${span}</span>
       <details class="how"><summary>How this was worked out</summary><p class="hint">${how}</p><ol class="sales">${list}</ol></details>`;
   }
@@ -1192,6 +1195,9 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
     if (sort === 'price') list.sort((a, b) => by(x => x.currentBid ?? x.startBid ?? null, a, b));
     $('count').textContent = `(${list.length})`;
     showFill();
+    // Opened "How this was worked out" and "Fix details" stay open when the cards are redrawn (every update redraws them).
+    const openNow = new Set([...$('grid').querySelectorAll('.slab details[open]')].map(d => d.closest('.slab').dataset.id + '|' + [...d.closest('.slab').querySelectorAll('details')].indexOf(d)));
+    queueMicrotask(() => openNow.forEach(k => { const [id, i] = k.split('|'); const card = [...$('grid').querySelectorAll('.slab')].find(c => c.dataset.id === id); const d = card && card.querySelectorAll('details')[+i]; if (d) d.open = true; }));
     $('grid').innerHTML = list.length ? list.map(renderCard).join('') :
       `<div class="empty">${auctions.some(isTracked) ? 'Nothing matches this filter.' : inExtension ? 'Nothing tracked yet. Open your auction group on Facebook and press "+ Track this auction" on any auction post.' : 'No auctions yet. Paste a post above and press Add to tracker.'}</div>`;
   }
