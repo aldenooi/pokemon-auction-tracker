@@ -145,6 +145,9 @@ dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; overflow-
 .when { font-size: .8rem; color: var(--muted); text-align: right; }
 .market { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 8px; }
 .market .inputs { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 8px; align-items: end; }
+.mkt { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.mkt .k { font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.mkt .v { font: 700 1.3rem/1 var(--display); font-variant-numeric: tabular-nums; }
 .bar { position: relative; height: 8px; border-radius: 4px; background: var(--slab); overflow: hidden; }
 .bar i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; }
 .bar b { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink); left: 66.6%; }

@@ -833,6 +833,7 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
         ${a.fromSaved && !a.endsAt ? '<p class="hint">Added from your Facebook Saved folder. Its details fill in automatically, or as soon as you open the post on Facebook.</p>' : ''}
         <div class="market">
           
+          ${market ? `<div class="mkt"><span class="k">Market value</span><span class="v">${money(market)}</span></div>` : ''}
           ${v.ratio != null ? `<div class="bar" title="Line marks the market price"><i style="width:${fill}%;background:${fillColor}"></i><b></b></div>
 ` : ''}
           ${a.photoNameOnly ? `<span class="hint">Name read from the photo: <strong>${esc(a.cardName)}</strong>. Set and number not found yet.</span>` : ''}
