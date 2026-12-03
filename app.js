@@ -1161,7 +1161,7 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
   }
   let sortFlipped = false;
   function showSortDir() {
-    const names = { deal: ['Best deal first', 'Worst deal first'], ends: ['Ending soonest first', 'Ending latest first'], added: ['Newest first', 'Oldest first'] }[$('sort').value];
+    const names = { deal: ['Best deal first', 'Worst deal first'], ends: ['Ending soonest first', 'Ending latest first'], added: ['Newest first', 'Oldest first'], price: ['Lowest price first', 'Highest price first'] }[$('sort').value];
     $('sortDir').textContent = sortFlipped ? '↑' : '↓';
     $('sortDir').title = names[sortFlipped ? 0 : 1] + ' (click to flip)';
     $('sortDir').setAttribute('aria-label', 'Showing ' + names[sortFlipped ? 1 : 0].toLowerCase() + '. Click to flip.');
@@ -1187,6 +1187,8 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
     if (sort === 'deal') list.sort(filter === 'under' ? (a, b) => by(x => ratio(x) == null ? null : -ratio(x), a, b) : (a, b) => by(ratio, a, b));
     if (sort === 'ends') list.sort((a, b) => by(ends, a, b));
     if (sort === 'added') list.sort((a, b) => by(added, a, b));
+    // Price: the current bid (or the starting bid when nobody has bid yet), lowest first.
+    if (sort === 'price') list.sort((a, b) => by(x => x.currentBid ?? x.startBid ?? null, a, b));
     $('count').textContent = `(${list.length})`;
     showFill();
     $('grid').innerHTML = list.length ? list.map(renderCard).join('') :
