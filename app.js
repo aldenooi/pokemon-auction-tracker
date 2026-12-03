@@ -743,7 +743,7 @@ function countdownText(iso) {
     photoIdRunning = true;
     try {
       const due = auctions.filter(a => isTracked(a) && !a.example && a.source === 'facebook' && photos(a).some(u => /^https:/.test(u)) &&
-        (!a.photoId || (a.photoId.key !== photoIdKey(a) && a.photoId.status !== 'error') || (a.photoId.v || 1) < 10 || (a.photoId.status === 'partial' && Date.now() - Date.parse(a.photoId.at) > 6 * 3600e3) || (a.photoId.status === 'error' && ((a.photoId.v || 1) < 10 || Date.now() - Date.parse(a.photoId.at) > 15 * 60e3))));
+        (!a.photoId || (a.photoId.key !== photoIdKey(a) && a.photoId.status !== 'error') || (a.photoId.v || 1) < 11 || (a.photoId.status === 'partial' && Date.now() - Date.parse(a.photoId.at) > 6 * 3600e3) || (a.photoId.status === 'error' && ((a.photoId.v || 1) < 11 || Date.now() - Date.parse(a.photoId.at) > 15 * 60e3))));
       for (const a of due) {
         let result;
         try {
@@ -765,7 +765,7 @@ function countdownText(iso) {
           if (mons.length >= 2 && mons.length <= 4) result = await window.PhotoId.identifyMany(imgs, mons, fetchJson, fetchImg, []);
           else result = await window.PhotoId.identify(imgs, fetchJson, title, fetchImg);
         } catch (e) { result = { status: 'error', error: String(e.message || e) }; }
-        await store.patch(a.id, { photoId: { ...result, v: 10, key: photoIdKey(a), at: new Date().toISOString() } });
+        await store.patch(a.id, { photoId: { ...result, v: 11, key: photoIdKey(a), at: new Date().toISOString() } });
         if (result.status === 'ok') chrome.runtime.sendMessage({ type: 'ebay-check', id: a.id, force: true });
       }
     } finally { photoIdRunning = false; }
@@ -1008,6 +1008,8 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
     out.wholeLot = !edited.cardName && !out.cardNumber && !parsed.cardNumber && !out.grade && ((out.cardName || '').length > 70 || (out.cardName || '').split(/\s+/).length > 10 || /^Auction by /.test(out.cardName || ''));
     if (!edited.qty) out.qty = out.wholeLot ? null : lotQty(out.cardName || '');
     if (!edited.cardNumber && parsed.cardNumber) out.cardNumber = parsed.cardNumber;
+    // A graded slab's label gives the card number after its "#" ("#020").
+    if (!edited.cardNumber && !out.cardNumber && slab && slab.number) out.cardNumber = slab.number;
     if (!edited.setName && parsed.setName) out.setName = parsed.setName;
     // The card read from the photo backs up the post: it names the card when the post doesn't
     // (or only gives a long description), and adds the set and number when the post has just the name.

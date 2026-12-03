@@ -43,10 +43,15 @@ window.PhotoId = (() => {
   }
   // A graded slab's label, read off the photo: "2020 POKEMON SWSH JP #xxx / MARNIE'S MORPEKO / GEM MT 10".
   // Gives the grader and grade, and the card name and set as the grader wrote them.
+  const STRONG = String.raw`GEM\s*-?\s*MT|GEM\s*MINT|PRISTINE|NM\s*-?\s*MT|EX\s*-?\s*MT|VG\s*-?\s*EX|MINT|AUTHENTIC`;
   const GRADE_WORDS = String.raw`GEM\s*-?\s*MT|GEM\s*MINT|PRISTINE|MINT|NM\s*-?\s*MT|NM|EX\s*-?\s*MT|EX|VG\s*-?\s*EX|VG|GOOD|FAIR|PR|POOR|AUTHENTIC`;
   function slabIn(text) {
     const t = String(text || '');
-    const g = t.match(new RegExp(String.raw`(?:^|[^A-Z])(${GRADE_WORDS})\s*\+?\s*[:.]?\s*(10|9\.5|[1-9](?:\.5)?)(?![\d.])`, 'i'));
+    // The grade: "GEM MT 10", with room for a few misread characters between ("GEM MT Ii 10").
+    const GAP = String.raw`[^\d\n#]{0,6}(?:\n[^\d\n#]{0,3})?`, N = String.raw`(10|9\.5|[1-9](?:\.5)?)(?![\d.])`;
+    let g = t.match(new RegExp(String.raw`(?:^|[^A-Z])(${STRONG})${GAP}${N}`, 'i'));
+    if (!g) { const r = t.match(new RegExp(String.raw`(?:^|[^\d.#])${N}\s{0,3}(${STRONG})\b`, 'i')); if (r) g = [r[0], r[2], r[1]]; } // BGS/CGC: "9.5 GEM MINT"
+    if (!g) g = t.match(new RegExp(String.raw`(?:^|[^A-Z])(${GRADE_WORDS})${GAP}${N}`, 'i'));
     let labelLine = t.match(/(?:^|\n)[^\n]*?\b((?:19|20)\d\d)\s+(?:POKEMON|POKÉMON|P\.?\s?M\.?)\b([^\n]*)/i);
     // Not the "©2020 Pokémon/Nintendo/Creatures" line every card has printed at the bottom.
     if (labelLine && (/^\s*\//.test(labelLine[2]) || /nintendo|creatures|game\s*freak|©/i.test(labelLine[0]))) labelLine = null;
@@ -55,18 +60,22 @@ window.PhotoId = (() => {
     if (!grader && g && (/MT/i.test(g[1]) || labelLine)) grader = 'PSA';
     if (!grader || !g) return null;
     const out = { grader, grade: g[2], words: g[1].replace(/\s+/g, ' ').toUpperCase() };
+    // The card number is the "#020" on the label, wherever the grader prints it.
+    const num = t.match(/#\s?([A-Z]{0,5}-?\d{1,4}[A-Z]?)\b/i);
+    if (num) out.number = num[1].toUpperCase();
+    out.japanese = /\bJP\b|\bJPN\b|JAPANESE/i.test(labelLine ? labelLine[2] : t);
     if (labelLine) {
       const rest = labelLine[2];
-      const num = rest.match(/#\s?([A-Z]{0,5}\d{1,3}[A-Z]?)\b/i);
       out.year = labelLine[1];
       out.set = rest.replace(/#.*$/, '').replace(/[^A-Za-z0-9 &'.\-]/g, ' ').replace(/\s+/g, ' ').trim();
-      if (num) out.number = num[1].toUpperCase();
-      out.japanese = /\bJP\b|JAPANESE/i.test(rest);
-      // The card's name is the next line with words on it, minus the grade printed beside it.
-      const after = t.slice(labelLine.index + labelLine[0].length).split('\n').map(x => x.trim()).filter(x => /[A-Za-z]{3}/.test(x));
+      // The card's name: on the next line, or after the number when the label was read as one line.
+      const sameLine = (rest.match(/#\s?\w+\s*(.*)$/) || [])[1] || '';
+      const after = [sameLine, ...t.slice(labelLine.index + labelLine[0].length).split('\n')].map(x => x.trim()).filter(x => /[A-Za-z]{3}/.test(x));
       if (after.length) {
-        const name = after[0].replace(new RegExp(String.raw`\b${g[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\s*\+?\s*(?:${g[2].replace('.', '\\.')})?\s*$`, 'i'), '').replace(/#\s?\w+/g, '').replace(/[^A-Za-z0-9 '&.\-/é]/g, ' ').replace(/\s+/g, ' ').trim()
-          .replace(/^(FA|SR|AR|SAR|SIR)\//i, '').replace(/[-\s]*\b(HOLO|REV\.?\s*HOLO|REVERSE HOLO|1ST EDITION|1ST ED\.?)\b.*$/i, '').trim();
+        let cut = after[0].search(new RegExp(String.raw`\b(${STRONG})\b`, 'i'));
+        if (cut < 0) cut = after[0].search(new RegExp(String.raw`\b(${GRADE_WORDS})\b(?=[^\d\n]{0,6}(10|9\.5|[1-9](\.5)?)\b|\s*$)`, 'i'));
+        const name = (cut > 0 ? after[0].slice(0, cut) : after[0]).replace(/#\s?\w+/g, '').replace(/[^A-Za-z0-9 '&.\-/é]/g, ' ').replace(/\s+/g, ' ').trim()
+          .replace(/^(FA|SR|AR|SAR|SIR)\//i, '').replace(/[-\s]*\b(HOLO|REV\.?\s*HOLO|REVERSE HOLO|1ST EDITION|1ST ED\.?)\b.*$/i, '').replace(/^[^A-Za-z]+/, '').trim();
         if (/[A-Za-z]{3}/.test(name) && name.length <= 40) out.name = name.toLowerCase().replace(/(^|[\s\-/(])([a-zé])/g, (m, a, b) => a + b.toUpperCase()).replace(/\b(Ex|Gx|Vmax|Vstar|V)\b/g, x => x === 'Ex' ? 'ex' : x.toUpperCase());
       }
     }
@@ -405,7 +414,7 @@ window.PhotoId = (() => {
       const agrees = found && !found.guessed && found.source !== 'picture' && normWords(slab.name).every(w => normWords(found.name).includes(w));
       if (!agrees) found = { status: 'ok', source: 'slab', name: slab.name, set: slab.japanese ? 'Japanese' : (slab.set || '').toLowerCase().replace(/(^|\s)([a-z])/g, (m, x, y) => x + y.toUpperCase()), number: slab.number || '', rarity: '', pokemon: mon || slab.name, matches: 1, guessed: false };
     }
-    const slabOut = slab ? { slab: { grader: slab.grader, grade: slab.grade, name: slab.name || '', japanese: !!slab.japanese } } : {};
+    const slabOut = slab ? { slab: { grader: slab.grader, grade: slab.grade, name: slab.name || '', number: slab.number || '', japanese: !!slab.japanese } } : {};
     if (found && found.source === 'slab') return { ...found, ...slabOut, distinct: 1, text: excerpt };
     if (found) return { ...slabOut, ...(await fitHint(found, fetchJson)), distinct: found.guessed !== undefined ? 1 : nums.length, text: excerpt };
     return pokemon || named ? { ...slabOut, status: 'partial', pokemon: pokemon || named, distinct: nums.length, text: excerpt, note } : { ...slabOut, status: 'none', text: excerpt, note };
