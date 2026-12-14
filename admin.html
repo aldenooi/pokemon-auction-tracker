@@ -83,6 +83,17 @@ details.tbl-box summary { cursor: pointer; font-weight: 600; padding: 12px 18px;
 .tbl th { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .loading .tiles, .loading .panel { opacity: .5; transition: opacity .2s; }
 .dash .err { color: var(--bad); }
+/* Feedback */
+.fb-list { display: grid; gap: 10px; padding: 4px 0 8px; }
+.fb-item { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: grid; gap: 6px; }
+.fb-item .meta { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; font-size: .82rem; color: var(--muted); }
+.fb-item .kind { font-weight: 700; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; background: var(--slab); color: var(--ink); }
+.fb-item .kind.bug { background: var(--bad-bg, var(--slab)); color: var(--bad); }
+.fb-item .kind.idea { background: var(--good-bg); color: var(--good); }
+.fb-item .msg { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+.fb-item .who { font-size: .88rem; overflow-wrap: anywhere; }
+.fb-item .done { margin-left: auto; }
+.fb-more { margin: 4px 0 6px; }
 @media (max-width: 860px) { .tiles { grid-template-columns: 1fr 1fr; } .grid2 { grid-template-columns: 1fr; } }
 @media (max-width: 420px) { .tile .v { font-size: 2rem; } .bars .r { grid-template-columns: 70px 1fr 44px; } }
 </style>
@@ -99,7 +110,7 @@ details.tbl-box summary { cursor: pointer; font-weight: 600; padding: 12px 18px;
   <form class="login" id="loginForm" autocomplete="on">
     <div class="lock" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
     <h1>Admin</h1>
-    <p>Sign in to see visitors and downloads.</p>
+    <p>Sign in to see feedback, visitors and downloads.</p>
     <input type="text" name="username" value="admin" autocomplete="username" hidden>
     <label class="field"><span>Password</span><input type="password" id="pw" autocomplete="current-password" required maxlength="200"><button type="button" class="show" id="showPw" aria-label="Show password">Show</button></label>
     <button class="btn primary" type="submit" id="signIn">Sign in</button>
@@ -129,6 +140,11 @@ details.tbl-box summary { cursor: pointer; font-weight: 600; padding: 12px 18px;
         <div class="tile"><div class="k" id="kViews">Page views</div><div class="v" id="tViews">–</div><div class="d" id="dViews"></div></div>
         <div class="tile"><div class="k" id="kDl">Downloads</div><div class="v" id="tDl">–</div><div class="d" id="dDl"></div></div>
       </div>
+      <section class="panel" id="fbPanel" style="margin-bottom:12px">
+        <div class="ph"><h2>Feedback</h2><span class="note" id="fbNote">From the feedback form, newest first</span></div>
+        <div class="fb-list" id="fbList"><p class="note">Loading…</p></div>
+        <button type="button" class="btn small fb-more" id="fbMore" hidden>Show all</button>
+      </section>
       <section class="panel">
         <div class="ph"><h2>Visitors per day</h2><div class="legend"><span><i></i>This period</span><span><i class="prev"></i>Previous period</span></div></div>
         <div class="chart" id="cVisitors"></div>

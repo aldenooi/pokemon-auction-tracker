@@ -8,7 +8,7 @@
   const dayDate = s => new Date(s + 'T00:00:00');
   const shortDay = s => dayDate(s).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
   const longDay = s => dayDate(s).toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
-  const PAGE_NAMES = { '/index.html': 'Home', '/app.html': 'Tracker', '/guide.html': 'Guide', '/contact.html': 'Contact', '/privacy.html': 'Privacy', '/terms.html': 'Terms', '/404.html': 'Not found', other: 'Other' };
+  const PAGE_NAMES = { '/index.html': 'Home', '/app.html': 'Tracker', '/guide.html': 'Guide', '/contact.html': 'Contact', '/privacy.html': 'Privacy', '/terms.html': 'Terms', '/feedback.html': 'Feedback', '/404.html': 'Not found', other: 'Other' };
 
   let range = 30;
   try { range = +localStorage.getItem('bmAdminRange') || 30; } catch {}
@@ -55,7 +55,58 @@
     data = j;
     $('loginView').hidden = true; $('dashView').hidden = false; $('signOut').hidden = false; $('dashErr').hidden = true;
     render();
+    loadFeedback();
   }
+
+  /* ---------- feedback ---------- */
+  const KIND_NAMES = { bug: 'Bug', idea: 'Idea', other: 'Other' };
+  let feedback = [], showAll = false;
+  async function loadFeedback() {
+    try {
+      const r = await fetch('/api/feedback', { credentials: 'same-origin', cache: 'no-store' });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) return fbMessage(j.error || 'Couldn\'t load feedback (' + r.status + ').');
+      feedback = j.items || [];
+      renderFeedback();
+    } catch { fbMessage('Couldn\'t reach the server to load feedback.'); }
+  }
+  function fbMessage(t) { const l = $('fbList'); l.textContent = ''; const p = document.createElement('p'); p.className = 'note'; p.textContent = t; l.append(p); $('fbMore').hidden = true; }
+  function renderFeedback() {
+    const n = feedback.length;
+    $('fbNote').textContent = n ? `${fmt(n)} ${n === 1 ? 'message' : 'messages'} · newest first` : 'From the feedback form, newest first';
+    if (!n) return fbMessage('No feedback yet. Messages sent from the Feedback page show up here.');
+    const l = $('fbList'); l.textContent = '';
+    const shown = showAll ? feedback : feedback.slice(0, 5);
+    shown.forEach(f => {
+      const item = document.createElement('article'); item.className = 'fb-item';
+      const meta = document.createElement('div'); meta.className = 'meta';
+      const k = document.createElement('span'); k.className = 'kind ' + (KIND_NAMES[f.kind] ? f.kind : 'other'); k.textContent = KIND_NAMES[f.kind] || 'Other';
+      const when = document.createElement('time'); when.dateTime = f.at;
+      when.textContent = new Date(f.at).toLocaleString('en-AU', { timeZone: 'Australia/Sydney', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+      meta.append(k, when);
+      [f.page && ('from ' + (PAGE_NAMES[f.page] || f.page)), f.browser].filter(Boolean).forEach(t => { const s = document.createElement('span'); s.textContent = t; meta.append(s); });
+      const done = document.createElement('button'); done.type = 'button'; done.className = 'btn small done'; done.textContent = 'Done';
+      done.title = 'Delete this message';
+      done.addEventListener('click', async () => {
+        done.disabled = true; done.textContent = 'Deleting…';
+        try {
+          const r = await fetch('/api/feedback?id=' + encodeURIComponent(f.id), { method: 'DELETE', credentials: 'same-origin' });
+          if (r.status === 401) return showLogin('');
+          if (!r.ok) throw new Error();
+          feedback = feedback.filter(x => x.id !== f.id);
+          renderFeedback();
+        } catch { done.disabled = false; done.textContent = 'Try again'; }
+      });
+      meta.append(done);
+      const msg = document.createElement('p'); msg.className = 'msg'; msg.textContent = f.message;
+      item.append(meta, msg);
+      if (f.contact) { const who = document.createElement('div'); who.className = 'who'; who.textContent = 'Reply to: ' + f.contact; item.append(who); }
+      l.append(item);
+    });
+    $('fbMore').hidden = n <= 5;
+    $('fbMore').textContent = showAll ? 'Show fewer' : `Show all ${fmt(n)}`;
+  }
+  $('fbMore').addEventListener('click', () => { showAll = !showAll; renderFeedback(); });
   function dashError(msg) { $('dashErr').textContent = msg; $('dashErr').hidden = false; }
 
   document.querySelectorAll('.seg button').forEach(b => {

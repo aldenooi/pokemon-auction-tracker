@@ -1,7 +1,7 @@
 // Counts a page view. site.js calls this once per page load on bidmon.vercel.app.
 // Nothing personal is stored: see the note in _store.js and privacy.html.
 const { count } = require('./_store');
-const PAGES = new Set(['/', '/index.html', '/app.html', '/guide.html', '/contact.html', '/privacy.html', '/terms.html', '/404.html']);
+const PAGES = new Set(['/', '/index.html', '/app.html', '/guide.html', '/contact.html', '/privacy.html', '/terms.html', '/feedback.html', '/404.html']);
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   const origin = String(req.headers.origin || '');
