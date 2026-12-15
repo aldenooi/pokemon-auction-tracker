@@ -404,8 +404,9 @@
     // A bundle or lot ("Sports Bundle", "Mixed binder") has no one card number, whatever "26/50" its notables list.
     const lot = !card.grade && LOT_WORDS.test(clean(postLines[0] || ''));
     card.cardNumber = card.detailNumber || (lot ? '' : cardNumber(postText));
-    // "Full set 30/30", "complete set (25/25)": the count of cards in a whole set, not one card's number.
-    if (card.cardNumber && isFullSet(card.cardNumber, postText)) { card.cardNumber = ''; card.fullSet = true; }
+    // "30/30" or "18/30 cards": how many of a set's cards the listing has, not one card's number.
+    const sc = !card.grade && setCount(card.cardNumber || cardNumber(postText), postText);
+    if (sc) { card.cardNumber = ''; card.setCount = sc; }
     delete card.detailNumber;
     // "Misty's Psyduck #193": the number is shown beside the name already, so it leaves the name.
     if (card.cardNumber && card.cardName) {
@@ -462,11 +463,27 @@
   // The number printed bottom right of a card: "RC22/RC25", "113/114", "TG05/TG30", "SV107", "#113".
   // A plain "28/10" is a date, so a number without letters needs a set size of 13 or more.
   const CARD_NO = /(?:^|[^\w$\/])((?:[A-Z]{1,4})?\d{1,3})\s*\/\s*((?:[A-Z]{1,4})?\d{1,3})(?![\w\/])/i;
-  const SET_WORDS = /\b(full|complete|whole|entire|master|seq(uential)?)\s*(set|collection)\b|\b(all|every)\s*\d+\s*(cards|of them)?\b|\bset\s*of\s*\d+\b|\b(\d+)\s*\/\s*\4\s*(set|complete|cards)\b|\bcomplete\b/i;
-  function isFullSet(no, text) {
-    const m = String(no).match(/^([A-Z]*)(\d+)\/([A-Z]*)(\d+)$/i);
+  const GRADED = /\b(PSA|BGS|CGC|TAG|ACE|SGC)\s*\d/i;
+  // Words right beside "18/30" that make it a count of cards: "18/30 cards", "lot of 18/30", "18/30 of the set".
+  const COUNT_AFTER = /^\s*(cards?|singles|pcs|pieces|of\s+(the\s+)?(set|collection)|(set\s+)?(complete|collected)|in\s+(the\s+)?(lot|set|listing|bundle))\b/i;
+  const COUNT_BEFORE = /\b(lot|bundle|binder|collection|includes?|including|got|have|has|contains?)\s*(of\s*)?$/i;
+  // Returns { have, of } when the number is a count of a set's cards, else null. Plain numbers only (no "TG05/TG30").
+  function setCount(no, text) {
+    const m = String(no).match(/^(\d+)\/(\d+)$/);
+    if (!m) return null;
+    const have = +m[1], of = +m[2];
+    if (have > of || have < 1) return null; // "117/84": a secret rare, a real card
     // "30/30" on a raw listing means all 30 cards; a graded slab can really be the last card of its set.
-    return !!m && m[1] === m[3] && +m[2] === +m[4] && (SET_WORDS.test(text) || !/\b(PSA|BGS|CGC|TAG|ACE|SGC)\s*\d/i.test(text));
+    if (have === of && !GRADED.test(text)) return { have, of };
+    // "18/30" is only a count with count words beside it; otherwise it's card 18 of a 30-card set.
+    const re = new RegExp(`(^|[^\\w/])0*${have}\\s*\\/\\s*0*${of}(?![\\w/])`, 'gi');
+    for (const line of String(text).split('\n')) {
+      let x; re.lastIndex = 0;
+      while ((x = re.exec(line))) {
+        if (COUNT_AFTER.test(line.slice(x.index + x[0].length)) || COUNT_BEFORE.test(line.slice(0, x.index + x[1].length))) return { have, of };
+      }
+    }
+    return null;
   }
   function cardNumber(text) {
     for (const line of String(text || '').split('\n')) {

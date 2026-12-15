@@ -4,7 +4,7 @@
   const chrome = window.patBridge || window.chrome;
   const P = window.AuctionParser;
   // Bump with every change to the website, so you can see which version you have open.
-  const SITE_VERSION = '0.45.0';
+  const SITE_VERSION = '0.46.0';
   const $ = id => document.getElementById(id);
   // The browser can keep an older copy of the page for a few minutes after an update, while this code is
   // always the newest: if the page is older than this code expects, load the page again fresh (once).
@@ -226,8 +226,15 @@ function countdownText(iso) {
   // "4x ETB" is sealed product priced per item, so a count only counts here when it isn't sealed product.
   const SEVERAL_CARDS = /\b(seq(uential)?\.?\s*set|sequential|complete\s*set|master\s*set|set\s*of\s*\d+|trio|duo|pair|\d+\s*(slabs|cards|singles)|slabs)\b/i;
   // "30/30" with "full set" in the post: every card of the set, not card number 30.
-  // A raw "30/30" is almost always "all 30 of the set" (a graded slab keeps its number).
-  const fullSet = a => !!a.fullSet || (!a.grade && /^([A-Z]*)(\d+)\/\1(\d+)$/i.test(a.cardNumber || '') && +(a.cardNumber.match(/\d+/g) || [])[0] === +(a.cardNumber.match(/\d+/g) || [])[1]);
+  // How many of a set's cards a lot has ("30/30", "18/30 cards"), or null. A raw "30/30" saved before the
+  // parser knew this is read the same way (a graded slab keeps its number).
+  const setCountOf = a => {
+    if (a.setCount) return a.setCount;
+    const m = !a.grade && String(a.cardNumber || '').match(/^(\d+)\/(\d+)$/);
+    return m && +m[1] === +m[2] ? { have: +m[1], of: +m[2] } : null;
+  };
+  const fullSet = a => !!setCountOf(a);
+  const setCountLabel = c => c.have === c.of ? `Full set (${c.of} cards)` : `${c.have} of ${c.of} cards (lot)`;
   const severalCards = a => !!(a.multi || a.wholeLot || fullSet(a) || SEVERAL_CARDS.test(a.cardName || '') || SEVERAL_CARDS.test(a.title || '') ||
     (!productKind(a.cardName) && /\b\d+\s*x\b|\bx\s*\d+\b/i.test(a.cardName || '')));
   const marketSource = a => {
@@ -834,7 +841,7 @@ auto.status === 'none' ? (inExtension && !extAtLeast(0, 37) ? `eBay changed its 
     return `
     <article class="slab${cd.ended ? ' ended' : ''}" data-id="${esc(a.id)}">
       <div class="label">
-        <span class="name">${esc(a.cardName || a.title || 'Untitled auction')}${fullSet(a) ? ' <small class="cardno">Full set</small>' : a.cardNumber ? ` <small class="cardno">${esc(hashNo(a.cardNumber))}</small>` : ''}${a.setName ? `<small class="setname">${esc(a.setName).replace(/\bJapanese\b/, '<em>Japanese</em>')}</small>` : ''}</span>
+        <span class="name">${esc(a.cardName || a.title || 'Untitled auction')}${fullSet(a) ? ` <small class="cardno">${esc(setCountLabel(setCountOf(a)))}</small>` : a.cardNumber ? ` <small class="cardno">${esc(hashNo(a.cardNumber))}</small>` : ''}${a.setName ? `<small class="setname">${esc(a.setName).replace(/\bJapanese\b/, '<em>Japanese</em>')}</small>` : ''}</span>
         <span class="label-end"><span class="grade">${esc(a.grade || '')}</span><button type="button" class="x" data-act="remove-now" aria-label="Remove ${esc(a.cardName || 'auction')}" title="Remove">✕</button></span>
       </div>
       <div class="window">
@@ -1134,7 +1141,9 @@ auto.status === 'none' ? (inExtension && !extAtLeast(0, 37) ? `eBay changed its 
     }
     out.nextBid = rules ? minNext(out.currentBid ?? null) : null;
     // A whole set ("30/30"): several cards, so no card number and no single-card price.
-    if (!edited.cardNumber && (parsed.fullSet || fullSet(out))) { out.cardNumber = ''; out.fullSet = true; }
+    const sc = !edited.cardNumber && (parsed.setCount || setCountOf(out));
+    if (sc) { out.cardNumber = ''; out.setCount = sc; }
+    else if (!edited.cardNumber) delete out.setCount;
     return out;
   }
 
