@@ -8,6 +8,9 @@
   if (window.chrome && chrome.storage && chrome.storage.local && chrome.runtime && chrome.runtime.id) return load();
   // Safari (including every iPhone browser) and Firefox can't run this Chrome extension, so don't wait for it.
   if (!window.chrome) { document.documentElement.dataset.noExtension = '1'; return load(); }
+  // Tell the loading screen what's happening.
+  const step = t => { const el = document.getElementById('loadStep'); if (el) el.textContent = t; };
+  step('Connecting to the extension…');
   let n = 0;
   const pending = new Map();
   const changeFns = [];
@@ -31,6 +34,7 @@
   };
   hello().then(info => {
     if (info) {
+      step('Getting your tracked auctions…');
       window.patBridge = {
         storage: {
           local: { get: k => call('get', k === undefined ? null : k), set: o => call('set', o), remove: k => call('remove', k) },
@@ -41,6 +45,7 @@
       };
     } else {
       document.documentElement.dataset.noExtension = '1';
+      step('Getting your saved auctions…');
     }
     load();
   });

@@ -4,7 +4,7 @@
   const chrome = window.patBridge || window.chrome;
   const P = window.AuctionParser;
   // Bump with every change to the website, so you can see which version you have open.
-  const SITE_VERSION = '0.40.0';
+  const SITE_VERSION = '0.41.0';
   const $ = id => document.getElementById(id);
   // The browser can keep an older copy of the page for a few minutes after an update, while this code is
   // always the newest: if the page is older than this code expects, load the page again fresh (once).
@@ -1207,7 +1207,7 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
     if (sort === 'added') list.sort((a, b) => by(added, a, b));
     // Price: the current bid (or the starting bid when nobody has bid yet), lowest first.
     if (sort === 'price') list.sort((a, b) => by(x => x.currentBid ?? x.startBid ?? null, a, b));
-    if (!loaded) { $('count').textContent = ''; return; } // keep the loading cards from app.html
+    if (!loaded) { $('count').textContent = ''; return; } // keep the loading screen from app.html
     $('grid').removeAttribute('aria-busy');
     $('count').textContent = `(${list.length})`;
     showFill();
@@ -1488,10 +1488,12 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
     if (onSite && !inExtension) $('noExt').hidden = false;
     wire();
     render();
+    if (!loaded && $('loadStep')) $('loadStep').textContent = inExtension ? 'Getting your tracked auctions…' : 'Getting your saved auctions…';
     store = await initStore();
     $('storeStatus').textContent = store.kind === 'db' ? 'Saved to this page, on every device' : store.kind === 'chrome' ? $('storeStatus').textContent : 'Saved in this browser';
     let first = true;
     // If the saved auctions never arrive (extension stopped answering), stop loading after 10 seconds.
+    setTimeout(() => { if (!loaded && $('loadStep')) $('loadStep').textContent = 'Still getting your auctions, almost there…'; }, 4000);
     setTimeout(() => { if (!loaded) { loaded = true; render(); } }, 10000);
     store.subscribe(list => {
       loaded = true;
