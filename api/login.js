@@ -1,6 +1,6 @@
 // Admin sign-in. Wrong passwords are limited: 5 per address per 15 minutes, and 30 per hour from everyone
 // together, so the password can't be guessed by trying lots of them.
-const { pass, eq, makeSession, setCookie, clientIp, sameSite, MAX_AGE, MIN_LENGTH } = require('./_auth');
+const { pass, eq, makeSession, setCookie, notrackCookie, notrackPref, clientIp, sameSite, MAX_AGE, MIN_LENGTH } = require('./_auth');
 const { redis, hasStore } = require('./_store');
 const PER_IP = 5, PER_IP_WINDOW = 15 * 60, ALL = 30, ALL_WINDOW = 3600;
 async function readBody(req) {
@@ -27,6 +27,8 @@ module.exports = async (req, res) => {
   if (typeof password === 'string' && password.length <= 200 && eq(password, pass())) {
     await redis([['DEL', ipKey]]);
     setCookie(res, makeSession(), MAX_AGE);
+    // Stop counting the owner's own visits on this browser, unless they switched that off on the admin page.
+    if (notrackPref(req) !== '0') res.setHeader('Set-Cookie', [res.getHeader('Set-Cookie'), notrackCookie('1')]);
     return send(200, { ok: true });
   }
   const [ipN, allN] = await redis([['INCR', ipKey], ['INCR', allKey]]);

@@ -27,7 +27,16 @@ function signedIn(req) {
   return +body.split('.')[0] > Date.now();
 }
 const setCookie = (res, value, maxAge) => res.setHeader('Set-Cookie', `${COOKIE}=${value}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Strict`);
+// "Don't count my visits": a plain cookie (page scripts can read it, so site.js skips its pings too) that the
+// owner's browsers get on admin sign-in. "1" = not counted, "0" = the owner switched it off on the admin page.
+// Browsers cap cookies at 400 days; the admin page renews it on every visit.
+const NOTRACK = 'bm_notrack';
+const NOTRACK_AGE = 400 * 24 * 3600;
+const notrackCookie = v => `${NOTRACK}=${v}; Path=/; Max-Age=${NOTRACK_AGE}; Secure; SameSite=Lax`;
+const notrackPref = req => cookies(req)[NOTRACK] || '';
+// The owner's own visits and downloads: marked browsers, plus any browser signed in to the admin page (unless switched off).
+const isOwner = req => { const p = notrackPref(req); return p === '1' || (p !== '0' && signedIn(req)); };
 const clientIp = req => String(req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
 // Requests that change something must come from this site's own pages (same host as the request).
 const sameSite = req => { const o = String(req.headers.origin || ''); if (!o) return true; try { return new URL(o).host === String(req.headers.host || ''); } catch { return false; } };
-module.exports = { pass, eq, signedIn, makeSession, setCookie, clientIp, sameSite, MAX_AGE, MIN_LENGTH };
+module.exports = { pass, eq, signedIn, makeSession, setCookie, notrackCookie, notrackPref, isOwner, clientIp, sameSite, MAX_AGE, MIN_LENGTH };
