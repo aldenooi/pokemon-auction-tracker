@@ -24,31 +24,39 @@
     };
   }
 
-  function parseSold(html, query, grade) {
+  // soldPage: the search was filtered to sold listings (LH_Sold=1), so a listing whose sold date can't be read
+  // still counts when no listing on the page has a readable date (eBay keeps changing how it writes them).
+  function parseSold(html, query, grade, opts = {}) {
     const ok = matcher(query, grade);
     const chunks = html.split(/<li\b[^>]*class="[^"]*\bs-(?:item|card)\b/).slice(1);
-    const sales = [];
+    const sales = [], undated = [];
+    const diag = { listings: 0, matched: 0, dated: 0 };
     for (const chunk of chunks) {
       const titleM = chunk.match(/class="[^"]*\bs-(?:item|card)__title\b[^"]*"[^>]*>([\s\S]*?)<\/(?:div|h3)>/);
       const priceM = chunk.match(/class="[^"]*\bs-(?:item|card)__price\b[^"]*"[^>]*>([\s\S]*?)<\/span>/);
       if (!titleM || !priceM) continue;
       const title = strip(titleM[1]).replace(/^New listing\s*/i, '');
       const priceText = strip(priceM[1]);
-      if (/shop on ebay/i.test(title) || /\bto\b/i.test(priceText) || !ok(title)) continue;
+      if (/shop on ebay/i.test(title)) continue;
+      diag.listings++;
+      if (/\bto\b/i.test(priceText) || !ok(title)) continue;
+      diag.matched++;
       const price = parseFloat((priceText.match(/[\d,]+(?:\.\d{2})?/) || [''])[0].replace(/,/g, ''));
       if (!price) continue;
-      const dateM = strip(chunk).match(/Sold\s+((?:\d{1,2}\s+[A-Z][a-z]{2}\s+\d{4})|(?:[A-Z][a-z]{2}\s+\d{1,2},\s+\d{4}))/i);
-      // Only sold listings count: one without a "Sold <date>" mark is a live listing eBay mixed in.
-      if (!dateM) continue;
+      const text = strip(chunk);
+      const dateM = text.match(/Sold\s*(?:on\s*)?:?\s*((?:\d{1,2}\s+[A-Z][a-z]{2,8}\.?,?\s+\d{4})|(?:[A-Z][a-z]{2,8}\.?\s+\d{1,2},?\s+\d{4})|(?:\d{1,2}\/\d{1,2}\/\d{2,4}))/i);
       // A crossed-out price is the asking price of a "Best offer accepted" sale: eBay hides what it really sold for.
       // Kept, but marked, so it's only used when there are no sales with a real price.
       const bestOffer = /strikethrough|line-through|<s>|<del>|<s\s|<del\s/i.test(priceM[0] + priceM[1]);
       const linkM = chunk.match(/href="(https:\/\/www\.ebay\.com(?:\.au)?\/itm\/[^"?]+)/);
       const sale = { title, price, currency: /US\s*\$/.test(priceText) ? 'USD' : 'AUD', soldDate: dateM ? dateM[1] : '', url: linkM ? linkM[1] + '?nordt=true&orig_cvip=true' : '' };
       if (bestOffer) sale.bestOffer = true;
-      sales.push(sale);
+      // Only sold listings count: one without a "Sold <date>" mark is a live listing eBay mixed in.
+      if (dateM) { diag.dated++; sales.push(sale); } else undated.push(sale);
     }
-    return sales;
+    const out = !sales.length && opts.soldPage ? undated : sales;
+    out.diag = diag;
+    return out;
   }
 
   // Average of the most recent sales (up to 10). With 5 or more, the highest and lowest are

@@ -35,5 +35,11 @@ check('booster box: sales with capital SOLD dates read', bb.map(s => [s.price, s
 check('booster box: other set (Delta Reign) left out', bb.some(s => /Delta Reign/.test(s.title)), false);
 check('booster box: dates parse', bb.every(s => Date.parse(s.soldDate) > 0), true);
 
+// A sold-only search page whose dates can't be read: the matching listings still count, the others don't.
+const undatedHtml = page('ebay-booster-box.html').replace(/SOLD \d+ DEC 2026/g, '');
+check('undated sold page: read', E.parseSold(undatedHtml, 'Sealed Mega Evolution Pitch Black Booster Box', '', { soldPage: true }).map(s => s.price), [290, 479.95]);
+check('undated, not a sold search: nothing', E.parseSold(undatedHtml, 'Sealed Mega Evolution Pitch Black Booster Box', '').length, 0);
+check('diagnostics', E.parseSold(undatedHtml, 'Sealed Mega Evolution Pitch Black Booster Box', '').diag, { listings: 3, matched: 2, dated: 0 });
+
 console.log(bad ? `${bad} failing` : 'all eBay checks pass');
 process.exitCode = bad ? 1 : 0;
