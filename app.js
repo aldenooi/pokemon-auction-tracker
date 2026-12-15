@@ -4,7 +4,7 @@
   const chrome = window.patBridge || window.chrome;
   const P = window.AuctionParser;
   // Bump with every change to the website, so you can see which version you have open.
-  const SITE_VERSION = '0.44.0';
+  const SITE_VERSION = '0.45.0';
   const $ = id => document.getElementById(id);
   // The browser can keep an older copy of the page for a few minutes after an update, while this code is
   // always the newest: if the page is older than this code expects, load the page again fresh (once).
@@ -225,7 +225,10 @@ function countdownText(iso) {
   // Several cards in one listing ("Seq Set Pikachu PSA 10", "set of 3", "trio", "x3 slabs"): no one market price.
   // "4x ETB" is sealed product priced per item, so a count only counts here when it isn't sealed product.
   const SEVERAL_CARDS = /\b(seq(uential)?\.?\s*set|sequential|complete\s*set|master\s*set|set\s*of\s*\d+|trio|duo|pair|\d+\s*(slabs|cards|singles)|slabs)\b/i;
-  const severalCards = a => !!(a.multi || a.wholeLot || SEVERAL_CARDS.test(a.cardName || '') || SEVERAL_CARDS.test(a.title || '') ||
+  // "30/30" with "full set" in the post: every card of the set, not card number 30.
+  // A raw "30/30" is almost always "all 30 of the set" (a graded slab keeps its number).
+  const fullSet = a => !!a.fullSet || (!a.grade && /^([A-Z]*)(\d+)\/\1(\d+)$/i.test(a.cardNumber || '') && +(a.cardNumber.match(/\d+/g) || [])[0] === +(a.cardNumber.match(/\d+/g) || [])[1]);
+  const severalCards = a => !!(a.multi || a.wholeLot || fullSet(a) || SEVERAL_CARDS.test(a.cardName || '') || SEVERAL_CARDS.test(a.title || '') ||
     (!productKind(a.cardName) && /\b\d+\s*x\b|\bx\s*\d+\b/i.test(a.cardName || '')));
   const marketSource = a => {
     if (a.ebaySold != null) return 'typed';
@@ -672,11 +675,16 @@ function countdownText(iso) {
     }
     audPerEur = 1.65;
   }
-  const tcgWanted = a => isSingleCard(a) && !a.grade && !!a.cardNumber && !severalCards(a) && !a.example && !a.wholeLot;
+  // TCGdex prices are for English cards only.
+  const tcgWanted = a => isSingleCard(a) && !a.grade && !!a.cardNumber && !severalCards(a) && !a.example && !a.wholeLot &&
+    !/\b(japanese|jpn?|chinese|korean|thai|indonesian)\b/i.test([a.cardName, a.setName, a.title].join(' '));
+  // When the auction names its set, the TCGdex card's set has to share a word with it ("30th Celebration" isn't "XY Trainer Kit").
+  const tcgSetWords = n => (String(n || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[a-z0-9]+/g) || []).filter(w => w.length > 2 && !/^(set|the|and|pokemon|tcg|english|japanese|series|expansion|edition)$/.test(w));
+  const tcgSetAgrees = (a, setName) => { const want = tcgSetWords(a.setName); if (!want.length) return true; const have = tcgSetWords(setName); return want.some(w => have.includes(w)); };
   const tcgQuery = a => `${singleName(a).replace(/\b(ex|gx|v|vmax|vstar)\b.*$/i, '$1')}|${a.cardNumber}`;
   function tcgPrice(a) {
     const t = a.tcg;
-    if (!tcgWanted(a) || !t || t.status !== 'ok' || t.query !== tcgQuery(a)) return null;
+    if (!tcgWanted(a) || !t || t.status !== 'ok' || t.query !== tcgQuery(a) || !tcgSetAgrees(a, t.set)) return null;
     if (t.usd && (audPerUsd || t.rateUsd)) return { aud: Math.round(t.usd * (audPerUsd || t.rateUsd)), from: 'TCGplayer', local: t.usd, unit: 'US', label: t.variant };
     if (t.eur && (audPerEur || t.rateEur)) return { aud: Math.round(t.eur * (audPerEur || t.rateEur)), from: 'Cardmarket', local: t.eur, unit: '€', label: '30-day average' };
     return null;
@@ -706,8 +714,8 @@ function countdownText(iso) {
       const details = [];
       for (const c of cands.slice(0, 6)) details.push(await getJson(`https://api.tcgdex.net/v2/en/cards/${encodeURIComponent(c.id)}`));
       const sm = second && second.match(/^[A-Z]*0*(\d+)$/i);
-      let pick = details.filter(d => !sm || (d.set && d.set.cardCount && +d.set.cardCount.official === +sm[1]));
-      if (pick.length !== 1 && a.setName) pick = (pick.length ? pick : details).filter(d => d.set && new RegExp(d.set.name.replace(/[^\w ]/g, '.'), 'i').test(a.setName));
+      let pick = details.filter(d => (!sm || (d.set && d.set.cardCount && +d.set.cardCount.official === +sm[1])) && tcgSetAgrees(a, d.set && d.set.name));
+      if (pick.length !== 1 && a.setName) pick = (pick.length ? pick : details).filter(d => d.set && tcgSetAgrees(a, d.set.name) && new RegExp(d.set.name.replace(/[^\w ]/g, '.'), 'i').test(a.setName));
       const d = pick.length === 1 ? pick[0] : null;
       if (!d) tcg = { status: 'none', query };
       else {
@@ -826,7 +834,7 @@ auto.status === 'none' ? (inExtension && !extAtLeast(0, 37) ? `eBay changed its 
     return `
     <article class="slab${cd.ended ? ' ended' : ''}" data-id="${esc(a.id)}">
       <div class="label">
-        <span class="name">${esc(a.cardName || a.title || 'Untitled auction')}${a.cardNumber ? ` <small class="cardno">${esc(hashNo(a.cardNumber))}</small>` : ''}${a.setName ? `<small class="setname">${esc(a.setName).replace(/\bJapanese\b/, '<em>Japanese</em>')}</small>` : ''}</span>
+        <span class="name">${esc(a.cardName || a.title || 'Untitled auction')}${fullSet(a) ? ' <small class="cardno">Full set</small>' : a.cardNumber ? ` <small class="cardno">${esc(hashNo(a.cardNumber))}</small>` : ''}${a.setName ? `<small class="setname">${esc(a.setName).replace(/\bJapanese\b/, '<em>Japanese</em>')}</small>` : ''}</span>
         <span class="label-end"><span class="grade">${esc(a.grade || '')}</span><button type="button" class="x" data-act="remove-now" aria-label="Remove ${esc(a.cardName || 'auction')}" title="Remove">✕</button></span>
       </div>
       <div class="window">
@@ -1125,6 +1133,8 @@ auto.status === 'none' ? (inExtension && !extAtLeast(0, 37) ? `eBay changed its 
       out.brokenBids = broke;
     }
     out.nextBid = rules ? minNext(out.currentBid ?? null) : null;
+    // A whole set ("30/30"): several cards, so no card number and no single-card price.
+    if (!edited.cardNumber && (parsed.fullSet || fullSet(out))) { out.cardNumber = ''; out.fullSet = true; }
     return out;
   }
 

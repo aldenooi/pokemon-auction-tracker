@@ -404,6 +404,8 @@
     // A bundle or lot ("Sports Bundle", "Mixed binder") has no one card number, whatever "26/50" its notables list.
     const lot = !card.grade && LOT_WORDS.test(clean(postLines[0] || ''));
     card.cardNumber = card.detailNumber || (lot ? '' : cardNumber(postText));
+    // "Full set 30/30", "complete set (25/25)": the count of cards in a whole set, not one card's number.
+    if (card.cardNumber && isFullSet(card.cardNumber, postText)) { card.cardNumber = ''; card.fullSet = true; }
     delete card.detailNumber;
     // "Misty's Psyduck #193": the number is shown beside the name already, so it leaves the name.
     if (card.cardNumber && card.cardName) {
@@ -460,6 +462,12 @@
   // The number printed bottom right of a card: "RC22/RC25", "113/114", "TG05/TG30", "SV107", "#113".
   // A plain "28/10" is a date, so a number without letters needs a set size of 13 or more.
   const CARD_NO = /(?:^|[^\w$\/])((?:[A-Z]{1,4})?\d{1,3})\s*\/\s*((?:[A-Z]{1,4})?\d{1,3})(?![\w\/])/i;
+  const SET_WORDS = /\b(full|complete|whole|entire|master|seq(uential)?)\s*(set|collection)\b|\b(all|every)\s*\d+\s*(cards|of them)?\b|\bset\s*of\s*\d+\b|\b(\d+)\s*\/\s*\4\s*(set|complete|cards)\b|\bcomplete\b/i;
+  function isFullSet(no, text) {
+    const m = String(no).match(/^([A-Z]*)(\d+)\/([A-Z]*)(\d+)$/i);
+    // "30/30" on a raw listing means all 30 cards; a graded slab can really be the last card of its set.
+    return !!m && m[1] === m[3] && +m[2] === +m[4] && (SET_WORDS.test(text) || !/\b(PSA|BGS|CGC|TAG|ACE|SGC)\s*\d/i.test(text));
+  }
   function cardNumber(text) {
     for (const line of String(text || '').split('\n')) {
       if (/\b(ends?|ending|closing|finish|am|pm)\b|\$/i.test(line)) continue;
