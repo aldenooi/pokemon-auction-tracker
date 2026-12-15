@@ -268,6 +268,9 @@ function countdownText(iso) {
     const kind = !isSingleCard(a) && productKind(a.cardName);
     const beforeKind = sales.length;
     if (kind) sales = sales.filter(s => productKind(s.title) === kind);
+    // Sealed product from a named set: only that set (a "Pitch Black" box isn't priced from a "Base Set Enhanced" box).
+    const setWords = kind && a.setName ? (a.setName.toLowerCase().match(/[a-z0-9]+/g) || []).filter(w => w.length > 2 && !/^(pokemon|tcg|the|and|set|english|japanese|mega|evolution|scarlet|violet|sword|shield)$/.test(w)) : [];
+    if (setWords.length) { const same = sales.filter(s => setWords.every(w => (s.title || '').toLowerCase().includes(w))); if (same.length) sales = same; }
     const otherKind = beforeKind - sales.length;
     // Searched as one item (a lot's price is one item's times the quantity): leave out lots and bundles ("3 ETBs total", "x2", "bundle"), which inflate the average.
     const beforeLots = sales.length;

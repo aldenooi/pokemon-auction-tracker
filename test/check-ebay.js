@@ -29,5 +29,11 @@ check('matcher: (117/84)', ok('Morpeko ex (117/84) - SIR'), true);
 check('matcher: 117 / 084', ok('Morpeko ex 117 / 084'), true);
 check('matcher: other card', ok('Pikachu ex 238/191'), false);
 
+// Sealed booster box, sold dates in capitals ("SOLD 15 DEC 2026"): the old reader skipped every sale.
+const bb = E.parseSold(page('ebay-booster-box.html'), 'Sealed Mega Evolution Pitch Black Booster Box', '');
+check('booster box: sales with capital SOLD dates read', bb.map(s => [s.price, s.soldDate]), [[290, '14 DEC 2026'], [479.95, '14 DEC 2026']]);
+check('booster box: other set (Delta Reign) left out', bb.some(s => /Delta Reign/.test(s.title)), false);
+check('booster box: dates parse', bb.every(s => Date.parse(s.soldDate) > 0), true);
+
 console.log(bad ? `${bad} failing` : 'all eBay checks pass');
 process.exitCode = bad ? 1 : 0;
