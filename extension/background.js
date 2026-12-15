@@ -73,12 +73,12 @@ async function onAuctionSeen(p, fromTabId, track) {
   // Only posts you pressed Track on are kept.
   if (track === false) { if (old) await putAuction({ ...old, tracked: false, dismissed: true }); return; }
   // An auction you removed, or one erased a week after it ended, only comes back when you press
-  // "+ Track this auction" on it yourself (track === true), never from a background check or the Saved folder.
+  // "+ Track this auction" on it yourself (track === true), never from a background check.
   if (!old) {
     const gone = await goneList();
     if (isGone(gone, p.key, fp)) {
       if (track !== true) {
-        // Note this post number too, so the Saved folder skips it by number next time.
+        // Note this post number too, so a background check skips it by number next time.
         if (!gone[p.key] && /^(\d+|pfbid\w+)$/.test(p.key)) await chrome.storage.local.set({ gone: { ...gone, [p.key]: { at: new Date().toISOString(), fp, why: 'twin' } } });
         return;
       }
@@ -243,7 +243,7 @@ async function mergeDuplicates() {
 /* ---------- removed and finished auctions ---------- */
 // Auctions you removed, and ones that ended more than a week ago, are erased for good. A small note of each
 // (its post number and a fingerprint of the post, no bids or photos) is kept for 60 days, so a background
-// check, the Saved folder or a second copy of the post can't bring it back. Pressing "+ Track this auction"
+// check or a second copy of the post can't bring it back. Pressing "+ Track this auction"
 // on the post yourself always works.
 const KEEP_DAYS = 7, GONE_DAYS = 60, DAY = 864e5;
 async function goneList() { return (await chrome.storage.local.get('gone')).gone || {}; }
@@ -362,58 +362,6 @@ async function fetchPhotos(id) {
   }
 }
 
-// Posts from your Facebook Saved folder: track each one and read it in the background (no tabs).
-// A post that can't be read that way is still tracked from the bit of text the Saved page showed,
-// and fills in the first time you open it or press Update.
-async function trackSaved(posts) {
-  const report = { at: new Date().toISOString(), saved: posts.length, tracked: 0, unread: 0 };
-  // "pfbid…" links are remembered once read (or tried), so the Saved page doesn't fetch them again and again.
-  const ids = (await chrome.storage.local.get('savedIds')).savedIds || {};
-  for (const s of posts) {
-    if ((await goneList())[s.id]) continue; // you removed it, or it ended over a week ago
-    if (!/^(\d+|pfbid\w+)$/.test(s.id)) continue;
-    if (s.groupId && self.PatGroups && self.PatGroups.isSupported(s.groupId) === false) continue;
-    if (/^pfbid/.test(s.id) && ids[s.id] && (ids[s.id] !== 'unread' || s.background)) continue;
-    const before = await getAuction(s.id);
-    if (before && (before.dismissed || before.tracked !== false)) continue; // already tracked, or you removed it
-    const key = await silentCheck(s.url, s.groupId, s.id, s.background ? 'auction' : 'saved');
-    const now = await getAuction(key || s.id);
-    if (/^pfbid/.test(s.id)) { ids[s.id] = key || 'unread'; await chrome.storage.local.set({ savedIds: ids }); }
-    if (/^pfbid/.test(s.id) && !key) { report.unread++; continue; } // a pfbid link that couldn't be read: no number to track it by yet
-    if (now && now.tracked !== false && !now.dismissed) report.tracked++;
-    else if (s.background) continue; // found in the background but unreadable: wait until you open it
-    else if ((await goneList())[s.id]) continue; // the same post as one you removed
-    else {
-      await putAuction({ ...(before || {}), id: s.id, source: 'facebook', postUrl: s.url, addedAt: (before && before.addedAt) || report.at,
-        raw: (before && before.raw) || s.text, tracked: true, dismissed: false, fromSaved: true });
-      report.unread++;
-    }
-    await new Promise(r => setTimeout(r, 1500));
-  }
-  await chrome.storage.local.set({ lastSaved: report });
-}
-
-// Your Facebook Saved list, read in the background every 10 minutes (no tab): any group post saved
-// there that looks like an auction is tracked. Facebook builds that page mostly in the browser, so
-// this may find nothing; opening a Saved folder yourself always works.
-async function pollSaved() {
-  const s = await settings();
-  if (s.savedPoll === false || Date.now() - new Date(s.lastSavedPoll || 0) < 10 * 60e3) return;
-  await chrome.storage.local.set({ settings: { ...s, lastSavedPoll: new Date().toISOString() } });
-  try {
-    const res = await fetch('https://www.facebook.com/saved/', { credentials: 'include', headers: { accept: 'text/html' } });
-    const html = (await res.text()).replace(/\\\//g, '/');
-    if (FbJson.loggedOut(html)) return;
-    const seen = new Map();
-    for (const m of html.matchAll(/https:\/\/www\.facebook\.com\/groups\/([^/"?\\]+)\/(?:posts|permalink)\/(\d+|pfbid\w+)/g))
-      if (!seen.has(m[2])) seen.set(m[2], { id: m[2], groupId: m[1], url: `https://www.facebook.com/groups/${m[1]}/posts/${m[2]}/`, background: true });
-    await chrome.storage.local.set({ lastSavedPoll: { at: new Date().toISOString(), found: seen.size, status: res.status } });
-    if (seen.size) await trackSaved([...seen.values()].slice(0, 20));
-  } catch (e) {
-    await chrome.storage.local.set({ lastSavedPoll: { at: new Date().toISOString(), error: e.message } });
-  }
-}
-
 async function silentCheck(url, groupId, targetId, track) {
   const report = { at: new Date().toISOString(), url: url.split('?')[0], posts: 0, auctions: 0, mode: 'silent' };
   try {
@@ -429,7 +377,6 @@ async function silentCheck(url, groupId, targetId, track) {
     const exact = !!target && target.key === targetId; // read from that post's own page, by its own number
     if (targetId && !target) return;
     if (track && !target) return;
-    if (track === 'auction' && !looksLikeAuction(target.text)) return; // found in the background: auctions only
     if (target && /^\d+$/.test(targetId)) target.key = targetId;
     report.comments = 0;
     for (const p of target ? [target] : posts) { // checking one auction: ignore the other posts on that page
@@ -506,7 +453,6 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.type === 'ebay-fill-stop') { fillStop = true; if (fillWaiter) fillWaiter.res({ stop: true }); }
   if (fillWaiter && msg.type === 'ebay-blocked' && msg.id === fillWaiter.id) fillWaiter.res({ blocked: true });
   if (fillWaiter && msg.id === fillWaiter.id && ((msg.type === 'ebay-result' && !fillWaiter.pc && (msg.item ?? null) === fillWaiter.item) || (msg.type === 'pc-page' && fillWaiter.pc))) fillWaiter.res({ ok: msg.type === 'pc-page' || (msg.result && msg.result.status === 'ok') });
-  if (msg.type === 'track-saved' && Array.isArray(msg.posts)) trackSaved(msg.posts);
   if (msg.type === 'auction-seen') onAuctionSeen(msg.payload, sender.tab && sender.tab.id, msg.track);
   if (msg.type === 'debug-dump') {
     chrome.storage.local.set({ debugDump: msg.dump });
@@ -569,10 +515,12 @@ async function autoUpdate() {
 }
 // Create the timer once; re-creating it every time the extension wakes up would keep pushing it back.
 chrome.alarms.get('auto-update', al => { if (!al) chrome.alarms.create('auto-update', { periodInMinutes: 1 }); });
-chrome.alarms.onAlarm.addListener(al => { if (al.name === 'auto-update') { sweepOld().then(autoUpdate); pollSaved(); } });
+chrome.alarms.onAlarm.addListener(al => { if (al.name === 'auto-update') sweepOld().then(autoUpdate); });
 
 // Phone sync was removed: clear the pairing an older version saved.
 chrome.storage.local.remove('phoneSync');
+// The Saved folder feature was removed: clear what it kept.
+chrome.storage.local.remove(['savedPage', 'lastSaved', 'lastSavedPoll', 'savedIds']);
 chrome.action.onClicked.addListener(async () => {
   const url = TRACKER_URL;
   const [tab] = await chrome.tabs.query({ url: TRACKER_URL + '*' });

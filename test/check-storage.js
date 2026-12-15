@@ -20,7 +20,7 @@ function load() {
   ctx.self = ctx;
   ctx.importScripts = (...files) => files.forEach(f => vm.runInContext(fs.readFileSync(path.join(dir, f), 'utf8'), ctx, { filename: f }));
   vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(path.join(dir, 'background.js'), 'utf8') + '\n;self.T = { sweepOld, onAuctionSeen, mergeDuplicates, trackSaved };', ctx, { filename: 'background.js' });
+  vm.runInContext(fs.readFileSync(path.join(dir, 'background.js'), 'utf8') + '\n;self.T = { sweepOld, onAuctionSeen, mergeDuplicates };', ctx, { filename: 'background.js' });
   return { T: ctx.T, get store() { return store; }, set store(s) { store = s; } };
 }
 let bad = 0;
@@ -44,16 +44,13 @@ const post = 'Zekrom ex #166 PSA 10 auction SB $100 no reserve';
   ok(JSON.stringify(keys) === JSON.stringify(['auction:3', 'auction:4']), 'old, ended and removed auctions are erased: ' + keys.join(','));
   ok(b.store.gone && b.store.gone['1'] && b.store.gone['5'] && !b.store.gone['m1'], 'erased Facebook auctions leave a note');
 
-  // A background update or the Saved folder can't bring an erased post back, under its number or a temporary one.
+  // A background update can't bring an erased post back, under its number or a temporary one.
   const seen = (key, track) => b.T.onAuctionSeen({ key, text: post, seller: 'Sam', comments: [], seenAt: new Date().toISOString(), postUrl: null }, null, track);
   await seen('1', undefined); ok(!b.store['auction:1'], 'update reading does not recreate it');
-  await seen('1', 'saved'); ok(!b.store['auction:1'], 'Saved folder does not recreate it');
-  await seen('1', 'auction'); ok(!b.store['auction:1'], 'background Saved poll does not recreate it');
-  await seen('tmp-abc', 'saved'); ok(!b.store['auction:tmp-abc'], 'a temporary-id copy of the same post does not come back');
-  await b.T.trackSaved([{ id: '1', url: 'https://www.facebook.com/groups/x/posts/1/', text: post }]);
-  ok(!b.store['auction:1'], 'trackSaved skips it');
+  await seen('1', 'auction'); ok(!b.store['auction:1'], 'background check does not recreate it');
+  await seen('tmp-abc', 'auction'); ok(!b.store['auction:tmp-abc'], 'a temporary-id copy of the same post does not come back');
   // A relisted card under a new real post number is a different post.
-  await seen('99', 'saved'); ok(!!b.store['auction:99'], 'a new post number with the same card is still tracked from Saved');
+  await seen('99', 'auction'); ok(!!b.store['auction:99'], 'a new post number with the same card is still tracked');
   // Pressing Track yourself always works, and clears the note.
   await seen('1', true); ok(b.store['auction:1'] && b.store['auction:1'].tracked === true, 'pressing Track brings it back');
   ok(!b.store.gone['1'], 'and the note is cleared');
@@ -67,8 +64,8 @@ const post = 'Zekrom ex #166 PSA 10 auction SB $100 no reserve';
   await c.T.mergeDuplicates();
   ok(c.store['auction:tmp1'] && c.store['auction:tmp1'].dismissed && c.store['auction:77'].tracked === false, 'merging ignores removed copies');
   // An update reading of a removed auction doesn't revive it.
-  await c.T.onAuctionSeen({ key: 'tmp1', text: post, seller: 'Sam', comments: [], seenAt: new Date().toISOString() }, null, 'saved');
-  ok(c.store['auction:tmp1'].dismissed === true, 'Saved folder does not revive a removed auction');
+  await c.T.onAuctionSeen({ key: 'tmp1', text: post, seller: 'Sam', comments: [], seenAt: new Date().toISOString() }, null, 'auction');
+  ok(c.store['auction:tmp1'].dismissed === true, 'a background check does not revive a removed auction');
 
   console.log(bad ? `${bad} failed` : 'all passed');
   process.exit(bad ? 1 : 0);

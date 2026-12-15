@@ -10,7 +10,7 @@ Australian Pokémon collectors run thousands of auctions inside Facebook groups.
 
 ## Features
 
-- **One-click tracking on Facebook.** A content script adds a **+ Track this auction** button to each auction post (or a right-click menu item), and can pick up posts from a Saved folder automatically.
+- **One-click tracking on Facebook.** A content script adds a **+ Track this auction** button to each auction post (or a right-click menu item).
 - **Free-form post parser.** `parser.js` extracts the card name, set, card number, grade (PSA / CGC / BGS), reserve, postage, seller, end time in the post's own time zone (QLD, NSW, VIC, SA, WA…) and anti-snipe rule from messy, emoji-heavy text. Multi-card, tag-team and whole-lot posts are split and priced card by card.
 - **Live bid tracking.** Takes the highest dollar comment as the current bid, ignores "F" follow comments and other posts' comments, and refreshes in the background more often as the auction nears its end. It also shows when you are the top bidder or have won.
 - **Card identification from the photo.** Reads the printed name and card number off auction photos with in-browser OCR (Tesseract.js, WebAssembly), matches the photo against card pictures, and matches the result against the Pokémon TCG API with TCGdex as a fallback to find the exact printing.
@@ -63,7 +63,7 @@ To update, pull the latest code, press the reload arrow on the extension in `chr
 
 **Tracked auctions survive updates.** `extension/manifest.json` carries a fixed public `key`, so Chrome gives the extension the same ID (`chpoecjkndljhiapmimbfaedkjakdije`) whichever folder it is loaded from, and its storage carries over. Before this, each new folder was a new extension with empty storage. As a second safety net, [`backup.js`](backup.js) keeps a copy of the extension's auctions, settings and groups in the website's own browser storage; when the tracker opens with a fresh install that is missing auctions from that copy, it offers to restore them. The **Backup** button downloads or restores a JSON file.
 
-**Removed and old auctions.** Removing an auction erases it, and auctions that ended more than a week ago (or, with no end time, whose last bid or add date is over a week old) are erased by the background worker. A small note of each (post number and post fingerprint) is kept in `gone` for 60 days so background checks, the Saved folder or a duplicate copy can't bring it back; pressing **+ Track this auction** on the post again always works.
+**Removed and old auctions.** Removing an auction erases it, and auctions that ended more than a week ago (or, with no end time, whose last bid or add date is over a week old) are erased by the background worker. A small note of each (post number and post fingerprint) is kept in `gone` for 60 days so background checks or a duplicate copy can't bring it back; pressing **+ Track this auction** on the post again always works.
 
 ### Without the extension
 

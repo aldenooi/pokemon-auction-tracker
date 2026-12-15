@@ -13,7 +13,7 @@
   const $ = id => document.getElementById(id);
   const LS = 'pat.backup.v1';
   const FORMAT = 'bidmon-backup';
-  const KEEP = k => k.startsWith('auction:') || k === 'settings' || k === 'groups' || k === 'savedIds' || k === 'gone';
+  const KEEP = k => k.startsWith('auction:') || k === 'settings' || k === 'groups' || k === 'gone';
   const isAuctionKey = k => k.startsWith('auction:');
   const live = a => a && typeof a === 'object' && !a.dismissed;
   const plain = v => v && typeof v === 'object' && !Array.isArray(v);
@@ -77,7 +77,7 @@
       if (isAuctionKey(k)) {
         if (!live(v) || typeof v.id !== 'string' || k !== 'auction:' + v.id || all[k]) continue;
         add[k] = v; n++;
-      } else if (k === 'gone' || k === 'savedIds') add[k] = { ...v, ...(all[k] || {}) };
+      } else if (k === 'gone') add[k] = { ...v, ...(all[k] || {}) };
       else if (!all[k]) add[k] = v;
     }
     if (Object.keys(add).length) await area.set(add);
