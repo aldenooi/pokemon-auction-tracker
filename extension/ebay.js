@@ -9,12 +9,15 @@
     return `https://${host}/sch/i.html?_nkw=${encodeURIComponent(query)}&LH_Sold=1&LH_Complete=1&_sop=13&_ipg=60${/\.com\.au$/.test(host) ? '&LH_PrefLoc=1' : ''}`;
   }
 
+  // Card numbers written differently are the same number: "117 / 84", "(117/84)", "117/084" all read "117/84".
+  const num = s => s.replace(/(\d)\s*\/\s*0*(\d)/g, '$1/$2').replace(/(^|[^\d])0+(\d+\/)/g, '$1$2');
+
   // A listing counts as the same item when it has the grade (if any) and most of the search words.
   function matcher(query, grade) {
     const g = (grade || '').toLowerCase().replace(/\s+/g, ' ').trim();
-    const words = (query || '').toLowerCase().replace(g, ' ').split(/[^a-z0-9/#é]+/).filter(w => w.length > 1 && !STOP.test(w));
+    const words = num((query || '').toLowerCase().replace(g, ' ')).split(/[^a-z0-9/#é]+/).filter(w => w.length > 1 && !STOP.test(w));
     return title => {
-      const t = title.toLowerCase().replace(/\s+/g, ' ');
+      const t = num(title.toLowerCase().replace(/\s+/g, ' '));
       if (g && !new RegExp(`\\b${g.replace('.', '\\.')}(?![\\d.])`).test(t)) return false;
       if (!words.length) return true;
       return words.filter(w => t.includes(w)).length / words.length >= 0.6;
@@ -34,26 +37,32 @@
       if (/shop on ebay/i.test(title) || /\bto\b/i.test(priceText) || !ok(title)) continue;
       const price = parseFloat((priceText.match(/[\d,]+(?:\.\d{2})?/) || [''])[0].replace(/,/g, ''));
       if (!price) continue;
-      const dateM = strip(chunk).match(/Sold\s+((?:\d{1,2}\s+[A-Z][a-z]{2}\s+\d{4})|(?:[A-Z][a-z]{2}\s+\d{1,2},\s+\d{4}))/);
+      const dateM = strip(chunk).match(/Sold\s+((?:\d{1,2}\s+[A-Z][a-z]{2}\s+\d{4})|(?:[A-Z][a-z]{2}\s+\d{1,2},\s+\d{4}))/i);
       // Only sold listings count: one without a "Sold <date>" mark is a live listing eBay mixed in.
       if (!dateM) continue;
-      // A crossed-out price is the asking price of a "Best offer accepted" sale, not what it sold for.
-      if (/STRIKETHROUGH|line-through|<s>|<del>/i.test(priceM[0] + priceM[1])) continue;
+      // A crossed-out price is the asking price of a "Best offer accepted" sale: eBay hides what it really sold for.
+      // Kept, but marked, so it's only used when there are no sales with a real price.
+      const bestOffer = /strikethrough|line-through|<s>|<del>|<s\s|<del\s/i.test(priceM[0] + priceM[1]);
       const linkM = chunk.match(/href="(https:\/\/www\.ebay\.com(?:\.au)?\/itm\/[^"?]+)/);
-      sales.push({ title, price, currency: /US\s*\$/.test(priceText) ? 'USD' : 'AUD', soldDate: dateM ? dateM[1] : '', url: linkM ? linkM[1] + '?nordt=true&orig_cvip=true' : '' });
+      const sale = { title, price, currency: /US\s*\$/.test(priceText) ? 'USD' : 'AUD', soldDate: dateM ? dateM[1] : '', url: linkM ? linkM[1] + '?nordt=true&orig_cvip=true' : '' };
+      if (bestOffer) sale.bestOffer = true;
+      sales.push(sale);
     }
     return sales;
   }
 
   // Average of the most recent sales (up to 10). With 5 or more, the highest and lowest are
   // left out so one odd sale doesn't skew it.
-  function summarise(sales) {
+  // Sales with a real price come first; "Best offer accepted" sales (asking price only) are used only when there are none.
+  function summarise(all) {
+    const real = all.filter(s => !s.bestOffer);
+    const sales = real.length ? real : all;
     const recent = sales.slice(0, 10);
     if (!recent.length) return { count: 0 };
     let prices = recent.map(s => s.price).sort((a, b) => a - b);
     if (prices.length >= 5) prices = prices.slice(1, -1);
     const average = Math.round(prices.reduce((t, p) => t + p, 0) / prices.length);
-    return { count: recent.length, average, price: average, latest: recent[0].price, soldDate: recent[0].soldDate, title: recent[0].title, itemUrl: recent[0].url, currency: recent[0].currency };
+    return { count: recent.length, average, price: average, latest: recent[0].price, soldDate: recent[0].soldDate, title: recent[0].title, itemUrl: recent[0].url, currency: recent[0].currency, ...(real.length ? {} : { bestOffer: true }) };
   }
 
   const api = { searchUrl, parseSold, summarise, matcher };

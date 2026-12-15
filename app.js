@@ -272,6 +272,10 @@ function countdownText(iso) {
     const beforeLots = sales.length;
     sales = sales.filter(s => !LOT_TITLE.test(s.title || '') && !lotQty(s.title || ''));
     const lots = beforeLots - sales.length;
+    // "Best offer accepted" sales only show the asking price (eBay hides what was paid): used only when there's nothing better.
+    const real = sales.filter(s => !s.bestOffer);
+    const bestOffer = !real.length && sales.length > 0;
+    if (real.length) sales = real;
     if (a.cardNumber && all.length && !sales.length) return null;
     if (!sales.length) return auto.average && auto.currency !== 'USD' ? { average: auto.average, count: auto.count, legacy: true } : null;
     const ref = new Date(a.addedAt || auto.checkedAt || Date.now()).getTime();
@@ -285,7 +289,7 @@ function countdownText(iso) {
     const average = Math.round(kept.reduce((t, x) => t + x.price, 0) / kept.length);
     const times = used.map(x => x.t).filter(Boolean);
     return { average, used, kept, dropped, days, otherCards: all.length - sales.length - otherGrade - otherKind - lots, otherGrade, otherKind, kind, lots, older: sales.length - pool.length, skipped: pool.length - used.length,
-      from: times.length ? Math.min(...times) : null, to: times.length ? Math.max(...times) : null, count: used.length };
+      from: times.length ? Math.min(...times) : null, to: times.length ? Math.max(...times) : null, count: used.length, bestOffer };
   }
   const shortDate = t => new Date(t).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
   function ebayExplain(a) {
@@ -304,11 +308,12 @@ function countdownText(iso) {
       m.older ? `Left out ${m.older} older sale${m.older === 1 ? '' : 's'}.` : '',
       m.skipped ? `Left out ${m.skipped} more from that period beyond the 10 most recent.` : '',
       m.dropped.length ? `Dropped the highest (${money(m.dropped[1].price)}) and lowest (${money(m.dropped[0].price)}) so one odd sale doesn't skew it.` : '',
+      m.bestOffer ? `All of these sold by best offer, so eBay shows only their asking prices and hides what was paid. The real value is likely a bit lower.` : '',
       `Average of the remaining ${m.kept.length}: ${money(m.average)}.`,
       q > 1 ? `This lot has ${q} items, so the market value is ${money(m.average)} × ${q} = ${money(m.average * q)}.` : '',
     ].filter(Boolean).join(' ');
     const list = m.used.map(x => `<li${m.dropped.includes(x) ? ' class="dropped"' : ''}>${x.t ? shortDate(x.t) : '?'} · ${money(x.price)} · ${x.url ? `<a href="${safeHref(soldLink(x.url))}" target="_blank" rel="noopener">${esc(x.title || 'listing')}</a>` : esc(x.title || '')}</li>`).join('');
-    return `<span class="hint">eBay AU average <strong>${money(m.average)}</strong>${total} · ${m.count} sales, ${span}</span>
+    return `<span class="hint">eBay AU average <strong>${money(m.average)}</strong>${total} · ${m.count} sales, ${span}${m.bestOffer ? ' · best offers, asking prices only' : ''}</span>
       <details class="how"><summary>How this was worked out</summary><p class="hint">${how}</p><ol class="sales">${list}</ol></details>`;
   }
   const endOf = a => a.extendedTo || a.endsAt;

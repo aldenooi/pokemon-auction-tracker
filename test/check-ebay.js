@@ -1,0 +1,33 @@
+// Reads saved eBay sold-search pages and checks which sales count and what the average comes out at.
+// Run: node test/check-ebay.js
+const E = require('../extension/ebay.js'); const fs = require('fs');
+let bad = 0;
+const check = (name, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) bad++; console.log(ok ? '✓' : '✗', name, ok ? '' : `got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`); };
+const page = f => fs.readFileSync(__dirname + '/' + f, 'utf8');
+
+// Older s-item markup: real prices, a "Shop on eBay" ad, a price range and graded copies.
+const g = E.parseSold(page('ebay-fixture.html'), 'Gengar PSA 10', 'PSA 10');
+check('gengar: only PSA 10 sales', g.map(s => s.price), [610, 1450]);
+check('gengar: no best offers', g.some(s => s.bestOffer), false);
+
+// "Morpeko ex 117/84": titles say "(117/84)" or "117 / 084", every price crossed out (best offer accepted).
+const m = E.parseSold(page('ebay-morpeko.html'), 'Morpeko ex 117/84', '');
+check('morpeko: all 4 matching sales read', m.map(s => s.price), [127.72, 134.25, 126.13, 130]);
+check('morpeko: other card left out', m.some(s => /Pikachu/.test(s.title)), false);
+check('morpeko: marked best offer', m.every(s => s.bestOffer), true);
+check('morpeko: sold dates', m.map(s => s.soldDate), ['7 Nov 2026', '13 Oct 2026', '12 Oct 2026', '9 OCT 2026']);
+const sm = E.summarise(m);
+check('morpeko: average from asking prices', [sm.count, sm.average, !!sm.bestOffer], [4, 130, true]);
+
+// A real sold price beats best-offer asking prices.
+const mixed = E.summarise([{ price: 100, bestOffer: true }, { price: 90 }, { price: 110 }]);
+check('mixed: best offers left out', [mixed.count, mixed.average, !!mixed.bestOffer], [2, 100, false]);
+
+// Number written in other ways still matches.
+const ok = E.matcher('Morpeko ex 117/84', '');
+check('matcher: (117/84)', ok('Morpeko ex (117/84) - SIR'), true);
+check('matcher: 117 / 084', ok('Morpeko ex 117 / 084'), true);
+check('matcher: other card', ok('Pikachu ex 238/191'), false);
+
+console.log(bad ? `${bad} failing` : 'all eBay checks pass');
+process.exitCode = bad ? 1 : 0;
