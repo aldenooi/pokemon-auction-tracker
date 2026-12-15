@@ -4,7 +4,7 @@
   const chrome = window.patBridge || window.chrome;
   const P = window.AuctionParser;
   // Bump with every change to the website, so you can see which version you have open.
-  const SITE_VERSION = '0.42.0';
+  const SITE_VERSION = '0.43.0';
   const $ = id => document.getElementById(id);
   // The browser can keep an older copy of the page for a few minutes after an update, while this code is
   // always the newest: if the page is older than this code expects, load the page again fresh (once).
@@ -819,7 +819,7 @@ function countdownText(iso) {
     const market = marketPrice(a);
     const auto = a.ebayAuto || {};
     const autoText = auto.average ? `eBay AU average ${money(auto.average)} from the last ${auto.count} sold` : auto.price ? `${auto.currency === 'USD' ? 'No Australian sales. eBay US: US' : 'eBay'} ${money(auto.price)}${auto.soldDate ? ', sold ' + esc(auto.soldDate) : ''}${auto.count > 1 ? ` · median of last ${auto.count}: ${money(auto.median)}` : ''}${auto.title ? `<br>Latest match: ${auto.itemUrl ? `<a href="${safeHref(auto.itemUrl)}" target="_blank" rel="noopener">${esc(auto.title)}</a>` : esc(auto.title)}` : ''}` :
-auto.status === 'none' ? (inExtension && !extAtLeast(0, 36) ? `eBay changed its sold pages and your extension (v${esc(chrome.runtime.getManifest().version)}) can't read them. Download the new extension, reload it in chrome://extensions, then open eBay AU sold again.` :
+auto.status === 'none' ? (inExtension && !extAtLeast(0, 37) ? `eBay changed its sold pages and your extension (v${esc(chrome.runtime.getManifest().version)}) can't read them. Download the new extension, reload it in chrome://extensions, then open eBay AU sold again.` :
   auto.diag && auto.diag.listings ? `None of the ${auto.diag.listings} eBay AU listings matched the search words "${esc(auto.query || '')}". Change them in Fix details, then open eBay AU sold again.` :
   'No matching eBay AU sales found. Try other search words, then open eBay AU sold again.') : inExtension ? 'Click "eBay AU sold ↗" below to see the average. It only gets saved here once you\'ve opened it.' : '';
     const pics = photos(a);

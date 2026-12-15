@@ -15,10 +15,17 @@
   // A listing counts as the same item when it has the grade (if any) and most of the search words.
   function matcher(query, grade) {
     const g = (grade || '').toLowerCase().replace(/\s+/g, ' ').trim();
-    const words = num((query || '').toLowerCase().replace(g, ' ')).split(/[^a-z0-9/#é]+/).filter(w => w.length > 1 && !STOP.test(w));
+    const q = (query || '').toLowerCase();
+    const words = num(q.replace(g, ' ')).split(/[^a-z0-9/#é]+/).filter(w => w.length > 1 && !STOP.test(w));
     return title => {
       const t = num(title.toLowerCase().replace(/\s+/g, ' '));
       if (g && !new RegExp(`\\b${g.replace('.', '\\.')}(?![\\d.])`).test(t)) return false;
+      // A number in the search ("151", "117/84") must be in the title as a whole number ("151C" is another product).
+      if (words.some(w => /\d/.test(w) && !new RegExp(`(^|[^a-z0-9])${w.replace(/[^\w]/g, '\\$&')}(?![a-z0-9])`).test(t))) return false;
+      // Another language's product ("Chinese 151C" when searching a Japanese or English box) isn't the same item.
+      const LANG = /\b(japanese|chinese|korean|thai|indonesian|german|french|italian|spanish)\b/g;
+      const want = (q.match(LANG) || []);
+      if ((t.match(LANG) || []).some(l => !want.includes(l))) return false;
       if (!words.length) return true;
       return words.filter(w => t.includes(w)).length / words.length >= 0.6;
     };
@@ -28,12 +35,13 @@
   // still counts when no listing on the page has a readable date (eBay keeps changing how it writes them).
   function parseSold(html, query, grade, opts = {}) {
     const ok = matcher(query, grade);
-    const chunks = html.split(/<li\b[^>]*class="[^"]*\bs-(?:item|card)\b/).slice(1);
+    // Each result is an <li>: "s-item" (old), "s-card" (2025) or "su-item-card" (Dec 2026).
+    const chunks = html.split(/<li\b[^>]*class="[^"]*\b(?:s-item|s-card|su-item-card)\b/).slice(1);
     const sales = [], undated = [];
     const diag = { listings: 0, matched: 0, dated: 0 };
     for (const chunk of chunks) {
-      const titleM = chunk.match(/class="[^"]*\bs-(?:item|card)__title\b[^"]*"[^>]*>([\s\S]*?)<\/(?:div|h3)>/);
-      const priceM = chunk.match(/class="[^"]*\bs-(?:item|card)__price\b[^"]*"[^>]*>([\s\S]*?)<\/span>/);
+      const titleM = chunk.match(/class="[^"]*\b(?:s-item|s-card|su-item-card)__title\b[^"]*"[^>]*>([\s\S]*?)<\/(?:div|h3|a)>/);
+      const priceM = chunk.match(/class="[^"]*\b(?:s-item|s-card|su-item-card)__price\b[^"]*"[^>]*>([\s\S]*?)<\/span>/);
       if (!titleM || !priceM) continue;
       const title = strip(titleM[1]).replace(/^New listing\s*/i, '');
       const priceText = strip(priceM[1]);
@@ -47,7 +55,7 @@
       const dateM = text.match(/Sold\s*(?:on\s*)?:?\s*((?:\d{1,2}\s+[A-Z][a-z]{2,8}\.?,?\s+\d{4})|(?:[A-Z][a-z]{2,8}\.?\s+\d{1,2},?\s+\d{4})|(?:\d{1,2}\/\d{1,2}\/\d{2,4}))/i);
       // A crossed-out price is the asking price of a "Best offer accepted" sale: eBay hides what it really sold for.
       // Kept, but marked, so it's only used when there are no sales with a real price.
-      const bestOffer = /strikethrough|line-through|<s>|<del>|<s\s|<del\s/i.test(priceM[0] + priceM[1]);
+      const bestOffer = /strikethrough|line-through|<s>|<del>|<s\s|<del\s/i.test(priceM[0] + priceM[1]) || /best offer accepted/i.test(text);
       const linkM = chunk.match(/href="(https:\/\/www\.ebay\.com(?:\.au)?\/itm\/[^"?]+)/);
       const sale = { title, price, currency: /US\s*\$/.test(priceText) ? 'USD' : 'AUD', soldDate: dateM ? dateM[1] : '', url: linkM ? linkM[1] + '?nordt=true&orig_cvip=true' : '' };
       if (bestOffer) sale.bestOffer = true;

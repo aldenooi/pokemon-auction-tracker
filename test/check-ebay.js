@@ -41,5 +41,12 @@ check('undated sold page: read', E.parseSold(undatedHtml, 'Sealed Mega Evolution
 check('undated, not a sold search: nothing', E.parseSold(undatedHtml, 'Sealed Mega Evolution Pitch Black Booster Box', '').length, 0);
 check('diagnostics', E.parseSold(undatedHtml, 'Sealed Mega Evolution Pitch Black Booster Box', '').diag, { listings: 3, matched: 2, dated: 0 });
 
+// Real page, Dec 2026 "su-item-card" markup: every listing read; Chinese "151C" boxes and other sets left out.
+const jp = E.parseSold(page('ebay-151-japanese-box.html'), '151 Japanese Booster Box Sealed', '', { soldPage: true });
+check('151 jp box: real page read', [jp.diag.listings, jp.length], [60, 43]);
+check('151 jp box: no Chinese 151C or other sets', jp.some(s => /chinese|151c|paradox|obsidian|terastal|chilling/i.test(s.title)), false);
+check('151 jp box: best offers marked', jp.filter(s => s.bestOffer).length > 5, true);
+check('151 jp box: has a price', E.summarise(jp).count > 0, true);
+
 console.log(bad ? `${bad} failing` : 'all eBay checks pass');
 process.exitCode = bad ? 1 : 0;
