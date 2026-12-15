@@ -4,7 +4,7 @@
   const chrome = window.patBridge || window.chrome;
   const P = window.AuctionParser;
   // Bump with every change to the website, so you can see which version you have open.
-  const SITE_VERSION = '0.47.0';
+  const SITE_VERSION = '0.48.0';
   const $ = id => document.getElementById(id);
   // The browser can keep an older copy of the page for a few minutes after an update, while this code is
   // always the newest: if the page is older than this code expects, load the page again fresh (once).
@@ -405,7 +405,14 @@ function countdownText(iso) {
   // so eBay and PriceCharting are searched for a single one and the price is multiplied by the quantity.
   const LOT_LABEL = /^\s*(?:auction\s*)?lot\s*#?\s*\d{1,3}\b\s*[-–:.)]?\s*/i;
   const singleName = a => (a.cardName || '').replace(LOT_LABEL, '').replace(/\blot of \d{1,2}\b/i, '').replace(/(^|\s)\d{1,2}\s*[x×](?=\s)/i, ' ').replace(/\s[x×]\s?\d{1,2}\b/i, ' ').replace(/\s+/g, ' ').trim();
-  function ebayQuery(a) { return (a.ebayQuery || `${singleName(a)} ${a.cardNumber ? searchNo(a.cardNumber) : a.setName || ''} ${a.grade || ''}`).replace(/\s+/g, ' ').trim(); }
+  // A Japanese card is searched as Japanese: eBay titles say so, and English copies of the card are a different price.
+  const langOf = a => ([a.cardName, a.setName].join(' ').match(/\b(japanese|chinese|korean)\b/i) || (a.photoId && a.photoId.slab && a.photoId.slab.japanese ? ['', 'Japanese'] : []))[1] || '';
+  function ebayQuery(a) {
+    if (a.ebayQuery) return a.ebayQuery.replace(/\s+/g, ' ').trim();
+    const base = `${singleName(a)} ${a.cardNumber ? searchNo(a.cardNumber) : a.setName || ''}`;
+    const lang = langOf(a) && !new RegExp(`\\b${langOf(a)}\\b`, 'i').test(base) ? langOf(a) : '';
+    return `${base} ${lang} ${a.grade || ''}`.replace(/\s+/g, ' ').trim();
+  }
   // Does an eBay listing title show this card's number? ("RC22/RC25" matches "RC22", "rc 22", "RC22/RC25")
   function sameNumber(title, n) {
     const [first, second] = n.split('/');
@@ -835,7 +842,7 @@ function countdownText(iso) {
     const auto = a.ebayAuto || {};
     const autoText = auto.average ? `eBay AU average ${money(auto.average)} from the last ${auto.count} sold` : auto.price ? `${auto.currency === 'USD' ? 'No Australian sales. eBay US: US' : 'eBay'} ${money(auto.price)}${auto.soldDate ? ', sold ' + esc(auto.soldDate) : ''}${auto.count > 1 ? ` · median of last ${auto.count}: ${money(auto.median)}` : ''}${auto.title ? `<br>Latest match: ${auto.itemUrl ? `<a href="${safeHref(auto.itemUrl)}" target="_blank" rel="noopener">${esc(auto.title)}</a>` : esc(auto.title)}` : ''}` :
 auto.status === 'none' ? (inExtension && !extAtLeast(0, 37) ? `eBay changed its sold pages and your extension (v${esc(chrome.runtime.getManifest().version)}) can't read them. Download the new extension, reload it in chrome://extensions, then open eBay AU sold again.` :
-  auto.diag && auto.diag.listings ? `None of the ${auto.diag.listings} eBay AU listings matched the search words "${esc(auto.query || '')}". Change them in Fix details, then open eBay AU sold again.` :
+  auto.diag && auto.diag.listings ? `None of the ${auto.diag.listings} eBay AU listings matched the search words "${esc(auto.query || '')}". Change them in Fix details, then open eBay AU sold again.${photos(a)[0] && /^https?:/.test(photos(a)[0]) ? ` Or use "Image search ↗" to find this exact ${a.grade ? 'slab' : 'card'} from its photo, then type its name in Fix details.` : ''}` :
   'No matching eBay AU sales found. Try other search words, then open eBay AU sold again.') : inExtension ? 'Click "eBay AU sold ↗" below to see the average. It only gets saved here once you\'ve opened it.' : '';
     const pics = photos(a);
     return `

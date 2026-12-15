@@ -19,13 +19,17 @@
     const words = num(q.replace(g, ' ')).split(/[^a-z0-9/#é]+/).filter(w => w.length > 1 && !STOP.test(w));
     return title => {
       const t = num(title.toLowerCase().replace(/\s+/g, ' '));
-      if (g && !new RegExp(`\\b${g.replace('.', '\\.')}(?![\\d.])`).test(t)) return false;
+      // The grade, written "PSA 9" or "PSA9".
+      if (g && !new RegExp(`\\b${g.replace('.', '\\.').replace(' ', '\\s*')}(?![\\d.])`).test(t)) return false;
       // A number in the search ("151", "117/84") must be in the title as a whole number ("151C" is another product).
-      if (words.some(w => /\d/.test(w) && !new RegExp(`(^|[^a-z0-9])${w.replace(/[^\w]/g, '\\$&')}(?![a-z0-9])`).test(t))) return false;
+      // Leading zeros don't matter ("005", "#5", "05/165").
+      const numRe = w => new RegExp(`(^|[^a-z0-9])${w.replace(/^0+(?=\d)/, '').replace(/[^\w]/g, '\\$&').replace(/^/, '0*').replace(/\\\/(?=\d)/, '\\/0*')}(?![a-z0-9])`);
+      if (words.some(w => /\d/.test(w) && !numRe(w).test(t))) return false;
       // Another language's product ("Chinese 151C" when searching a Japanese or English box) isn't the same item.
       const LANG = /\b(japanese|chinese|korean|thai|indonesian|german|french|italian|spanish)\b/g;
       const want = (q.match(LANG) || []);
       if ((t.match(LANG) || []).some(l => !want.includes(l))) return false;
+      if (want.length && /\benglish\b/.test(t)) return false;
       if (!words.length) return true;
       return words.filter(w => t.includes(w)).length / words.length >= 0.6;
     };

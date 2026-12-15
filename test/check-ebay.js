@@ -48,5 +48,10 @@ check('151 jp box: no Chinese 151C or other sets', jp.some(s => /chinese|151c|pa
 check('151 jp box: best offers marked', jp.filter(s => s.bestOffer).length > 5, true);
 check('151 jp box: has a price', E.summarise(jp).count > 0, true);
 
+// Japanese PSA 9 Vulpix #005: searched as Japanese; "PSA9", "#5" and "005/018" all match; another number, grade or English don't.
+const vx = E.matcher('Vulpix 005 Japanese PSA 9', 'PSA 9');
+check('vulpix: matches', ['PSA 9 Vulpix #005 Japanese Pokemon Card', 'Japanese Vulpix 005/018 PSA9 MINT', 'Vulpix #5 Japanese PSA 9'].map(vx), [true, true, true]);
+check('vulpix: others left out', ['PSA 9 Vulpix 037/165 Japanese 151', 'PSA 9 Vulpix 005 English', 'PSA 10 Vulpix 005 Japanese'].map(vx), [false, false, false]);
+
 console.log(bad ? `${bad} failing` : 'all eBay checks pass');
 process.exitCode = bad ? 1 : 0;
