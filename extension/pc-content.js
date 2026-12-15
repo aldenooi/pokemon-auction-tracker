@@ -15,7 +15,7 @@
   const product = !!document.querySelector('#price_data, [id$="_price"]') && !document.querySelector('#games_table');
   chrome.runtime.sendMessage({ type: 'pc-page', id, url: location.href.split('#')[0], html });
   const note = document.createElement('div');
-  note.textContent = product ? 'Saved this price to your auction tracker ✓' : 'Pick the right product below and its price is saved to your auction tracker.';
+  note.textContent = product ? 'Saved this price to your auction tracker ✓' : 'Saved the closest match to your auction tracker. If it\'s the wrong product, click the right one below.';
   note.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:99999;background:#d62f3a;color:#fff;font:600 14px/1.3 system-ui,sans-serif;padding:10px 14px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.3)';
   document.body.append(note);
   setTimeout(() => note.remove(), 6000);

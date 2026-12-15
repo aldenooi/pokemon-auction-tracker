@@ -4,7 +4,7 @@
   const chrome = window.patBridge || window.chrome;
   const P = window.AuctionParser;
   // Bump with every change to the website, so you can see which version you have open.
-  const SITE_VERSION = '0.38.0';
+  const SITE_VERSION = '0.39.0';
   const $ = id => document.getElementById(id);
   // The browser can keep an older copy of the page for a few minutes after an update, while this code is
   // always the newest: if the page is older than this code expects, load the page again fresh (once).
@@ -268,6 +268,20 @@ function countdownText(iso) {
     const kind = !isSingleCard(a) && productKind(a.cardName);
     const beforeKind = sales.length;
     if (kind) sales = sales.filter(s => productKind(s.title) === kind);
+    // Sealed product: leave out sales that name another set ("Sealed Mega Evolution box" isn't priced from Pitch Black or
+    // Delta Reign boxes), and "Enhanced" boxes unless this one is.
+    if (kind) {
+      const mine = a.cardName + ' ' + (a.setName || '') + ' ' + (a.title || '');
+      // The sets this auction names ("Mega Evolutions" is the Mega Evolution set, not also XY "Evolutions").
+      let own = setsIn(mine);
+      own = own.filter(n => !own.some(o => o !== n && (o + 's').includes(n)));
+      const strong = own.filter(n => !seriesNames.has(n));
+      // A series name in the title ("Mega Evolution: Pitch Black") doesn't count against it; another set's name does.
+      const other = s => setsIn(s.title || '').some(n => !seriesNames.has(n) && !own.some(o => o.includes(n) || n.includes(o)));
+      const named = s => !strong.length || setsIn(s.title || '').some(n => strong.includes(n));
+      const same = sales.filter(s => (!own.length || (!other(s) && named(s))) && (/enhanced/i.test(mine) || !/enhanced/i.test(s.title || '')));
+      if (same.length) sales = same;
+    }
     // Sealed product from a named set: only that set (a "Pitch Black" box isn't priced from a "Base Set Enhanced" box).
     const setWords = kind && a.setName ? (a.setName.toLowerCase().match(/[a-z0-9]+/g) || []).filter(w => w.length > 2 && !/^(pokemon|tcg|the|and|set|english|japanese|mega|evolution|scarlet|violet|sword|shield)$/.test(w)) : [];
     if (setWords.length) { const same = sales.filter(s => setWords.every(w => (s.title || '').toLowerCase().includes(w))); if (same.length) sales = same; }
@@ -357,6 +371,20 @@ function countdownText(iso) {
     if (/\b(booster\s*)?packs?\b|sleeved\s*booster/.test(t)) return 'pack';
     return null;
   };
+  // Set names (from TCGdex), to tell sealed product from different sets apart in eBay titles.
+  let setNames = [], seriesNames = new Set();
+  const normSet = t => ' ' + String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+  const setsIn = t => { const n = normSet(t); return setNames.filter(x => n.includes(' ' + x + ' ') || n.includes(' ' + x + 's ')); };
+  async function loadSetNames() {
+    try {
+      const get = async url => { const r = window.patBridge || inExtension ? await fetchPage(url) : { text: await (await fetch(url)).text() }; return JSON.parse(r && r.text || '[]'); };
+      const list = await get('https://api.tcgdex.net/v2/en/sets');
+      seriesNames = new Set((await get('https://api.tcgdex.net/v2/en/series').catch(() => [])).map(x => normSet(x.name).trim()));
+      // Long, distinctive names only: "Base Set", "Promo" or "151" would match all sorts of titles.
+      setNames = [...new Set(list.map(x => normSet(x.name).trim()).filter(n => n.length >= 6 && !/^(base( set)?( 2)?|promos?|wizards black star promos|.*promos?|mcdonald.*|trainer kit.*|pop series.*)$/.test(n)))];
+      if (setNames.length) render();
+    } catch { /* no set names: sealed sales aren't split by set */ }
+  }
   const LOT_TITLE = /\b(lot|bundle|bulk|joblot|job lot|set of \d+|\d+\s*(etbs|boxes|tins|packs|cards)|total|combo)\b|\b(and|&|\+)\s+\w+.*\b(etb|box)\b.*\b(etb|box)\b/i;
   const searchNo = n => !n ? '' : /[a-z]/i.test(n) ? n.split('/')[0] : n;
   // Card name plus its number; without a number, the set name narrows it down instead.
@@ -381,7 +409,6 @@ function countdownText(iso) {
       // Opening eBay AU sold listings also saves their average to the card (read by the extension on that page).
       // Individual trading cards, filtered to graded (slabs) or ungraded (raw) sales to match this card.
       ['eBay AU sold', `https://www.ebay.com.au/sch/${isSingleCard(a) ? '183454/' : ''}i.html?_nkw=${q}&LH_Sold=1&LH_Complete=1&LH_PrefLoc=1&_sop=13&_ipg=60${isSingleCard(a) ? '&Graded=' + (a.grade ? 'Yes' : 'No') : ''}${inExtension ? '#pat=' + a.id + (a.itemIndex != null ? '&pi=' + a.itemIndex : '') : ''}`],
-      ['eBay US sold', `https://www.ebay.com/sch/i.html?_nkw=${q}&LH_Sold=1&LH_Complete=1&_sop=13`],
       // Opening PriceCharting from here also saves its price to the card (read by the extension on that page).
       ['PriceCharting', (a.pc && a.pc.status === 'ok' && a.pc.url ? a.pc.url : pcSearchUrl(a)) + (inExtension ? '#pat=' + a.id : '')],
     ];
@@ -545,7 +572,7 @@ function countdownText(iso) {
   function pcPickRow(doc, a) {
     const rows = [...doc.querySelectorAll('#games_table tbody tr, table.hoverable-rows tbody tr')].map(tr => {
       const link = tr.querySelector('td.title a, a[href*="/game/"]');
-      return link && { href: new URL(link.getAttribute('href'), 'https://www.pricecharting.com').href, title: link.textContent.trim(), set: (tr.querySelector('td.console') || {}).textContent || '' };
+      return link && { tr, href: new URL(link.getAttribute('href'), 'https://www.pricecharting.com').href, title: link.textContent.trim(), set: (tr.querySelector('td.console') || {}).textContent || '' };
     }).filter(Boolean).filter(r => /pokemon/i.test(r.href + r.set));
     const words = s => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').match(/[a-z0-9]+/g) || [];
     const want = new Set(words(pcQuery(a)).concat(words(a.setName)));
@@ -559,6 +586,21 @@ function countdownText(iso) {
       if (!best || score > best.score) best = { ...r, score };
     }
     return best;
+  }
+  // A search results row's own prices (the columns after the title), so opening PriceCharting's search page is enough.
+  function pcRowProduct(doc, row, a) {
+    const heads = [...doc.querySelectorAll('#games_table thead th, table.hoverable-rows thead th')].map(th => th.textContent.replace(/\s+/g, ' ').replace(/\s*price\s*$/i, '').trim());
+    const single = isSingleCard(a);
+    const byClass = { used_price: 'Ungraded', cib_price: single ? 'Grade 9' : 'Complete', new_price: single ? 'PSA 10' : 'New', graded_price: 'Grade 9', manual_only_price: 'PSA 10' };
+    const prices = {};
+    [...row.tr.children].forEach((td, i) => {
+      if (!/price/i.test(td.className)) return;
+      const key = Object.keys(byClass).find(k => td.classList.contains(k));
+      const label = heads[i] ? (/^loose$/i.test(heads[i]) ? 'Ungraded' : heads[i]) : key && byClass[key];
+      const v = usd((td.querySelector('.js-price, .price') || td).textContent);
+      if (label && v && !(label in prices)) prices[label] = v;
+    });
+    return Object.keys(prices).length ? { name: row.title, set: row.set.trim(), url: row.href, prices } : null;
   }
   function pcGradeLabel(a, prices) {
     const labels = Object.keys(prices);
@@ -609,7 +651,8 @@ function countdownText(iso) {
     const pg = a.pcPage;
     if (!pg || (a.pc && a.pc.pageAt === pg.at)) return;
     const doc = new DOMParser().parseFromString(pg.html || '', 'text/html');
-    const product = pcReadProduct(doc, pg.url);
+    let product = pcReadProduct(doc, pg.url);
+    if (!product) { const row = pcPickRow(doc, a); if (row) product = pcRowProduct(doc, row, a); }
     const base = { source: 'page', pageAt: pg.at, query: pcQuery(a), checkedAt: pg.at };
     const pc = product && Object.keys(product.prices).length ? { status: 'ok', ...base, ...product, rate: audPerUsd }
       : { status: 'pick', ...base, url: pg.url };
@@ -1485,6 +1528,7 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
         $('raw').value = EXAMPLE; readBench();
         $('parseNote').textContent = 'Example post loaded. Press Add to tracker to try it, or Clear and paste your own.';
       }
+      if (first) loadSetNames();
       first = false;
       render();
       pcQueue().then(tcgQueue);
