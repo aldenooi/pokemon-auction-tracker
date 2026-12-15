@@ -8,7 +8,9 @@
 
   // Visit counting, only on the Vercel site (not GitHub Pages or inside the extension):
   // Vercel Web Analytics (no cookies), plus one anonymous ping to this site's own counter for the admin page.
-  if (onWeb && location.hostname === 'bidmon.vercel.app' && !/\/admin(\.html)?$/.test(location.pathname)) {
+  // Skipped on the site owner's browsers: signing in to the admin page sets bm_notrack=1 (see api/_auth.js).
+  const owner = /(?:^|;\s*)bm_notrack=1(?:;|$)/.test(document.cookie || '');
+  if (onWeb && !owner && location.hostname === 'bidmon.vercel.app' && !/\/admin(\.html)?$/.test(location.pathname)) {
     window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     const va = document.createElement('script');
     va.defer = true;

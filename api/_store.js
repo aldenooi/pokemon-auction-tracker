@@ -31,6 +31,7 @@ const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|headless|lightho
 async function count(req, kind, page) {
   const ua = String(req.headers['user-agent'] || '');
   if (!ua || BOT.test(ua)) return;
+  if (require('./_auth').isOwner(req)) return; // the site owner's own visits and downloads aren't counted
   const d = day();
   const cmds = [['INCR', `st:${kind}:${d}`], ['EXPIRE', `st:${kind}:${d}`, KEEP], ['INCR', `st:${kind}:total`]];
   if (page) cmds.push(['HINCRBY', `st:${kind}:by:${d}`, page, 1], ['EXPIRE', `st:${kind}:by:${d}`, KEEP]);

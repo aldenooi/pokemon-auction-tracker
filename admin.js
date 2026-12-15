@@ -43,6 +43,22 @@
     data = null; showLogin('Signed out.');
   });
 
+  /* ---------- don't count my visits ---------- */
+  // bm_notrack=1 stops this browser's visits and downloads being counted (site.js and api/_store.js check it).
+  // Signing in sets it; "0" means switched off here, so signing in again leaves it off.
+  const NOTRACK_AGE = 400 * 24 * 3600;
+  const notrackPref = () => (/(?:^|;\s*)bm_notrack=([01])(?:;|$)/.exec(document.cookie) || [])[1] || '';
+  const setNotrack = v => { document.cookie = `bm_notrack=${v}; Path=/; Max-Age=${NOTRACK_AGE}; Secure; SameSite=Lax`; };
+  function showNotrack() {
+    const on = notrackPref() !== '0';
+    if (on) setNotrack('1'); // renew it on every admin visit so it doesn't run out
+    $('notrack').checked = on;
+    $('notrackNote').textContent = on
+      ? 'Your visits and downloads on this browser aren\'t in these numbers. Sign in here once on each of your other devices to do the same there.'
+      : 'Your visits on this browser are being counted like anyone else\'s.';
+  }
+  $('notrack').addEventListener('change', () => { setNotrack($('notrack').checked ? '1' : '0'); showNotrack(); });
+
   /* ---------- data ---------- */
   async function load() {
     document.body.classList.add('loading');
@@ -54,6 +70,7 @@
     if (!r.ok) { $('loginView').hidden = true; $('dashView').hidden = false; $('signOut').hidden = false; return dashError(j.error || 'Error ' + r.status); }
     data = j;
     $('loginView').hidden = true; $('dashView').hidden = false; $('signOut').hidden = false; $('dashErr').hidden = true;
+    showNotrack();
     render();
   }
   function dashError(msg) { $('dashErr').textContent = msg; $('dashErr').hidden = false; }

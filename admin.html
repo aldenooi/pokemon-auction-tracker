@@ -83,6 +83,9 @@ details.tbl-box summary { cursor: pointer; font-weight: 600; padding: 12px 18px;
 .tbl th { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .loading .tiles, .loading .panel { opacity: .5; transition: opacity .2s; }
 .dash .err { color: var(--bad); }
+.me { display: flex; gap: 10px; align-items: flex-start; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; margin-bottom: 16px; cursor: pointer; font-size: .92rem; }
+.me input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--accent); flex: none; }
+.me .note { color: var(--muted); font-size: .82rem; }
 @media (max-width: 860px) { .tiles { grid-template-columns: 1fr 1fr; } .grid2 { grid-template-columns: 1fr; } }
 @media (max-width: 420px) { .tile .v { font-size: 2rem; } .bars .r { grid-template-columns: 70px 1fr 44px; } }
 </style>
@@ -104,7 +107,7 @@ details.tbl-box summary { cursor: pointer; font-weight: 600; padding: 12px 18px;
     <label class="field"><span>Password</span><input type="password" id="pw" autocomplete="current-password" required maxlength="200"><button type="button" class="show" id="showPw" aria-label="Show password">Show</button></label>
     <button class="btn primary" type="submit" id="signIn">Sign in</button>
     <p class="err" id="loginErr" role="alert"></p>
-    <p class="fine">You'll stay signed in on this browser for 7 days. After 5 wrong passwords, sign-in locks for 15 minutes.</p>
+    <p class="fine">You'll stay signed in on this browser for 7 days, and your own visits on it stop being counted. After 5 wrong passwords, sign-in locks for 15 minutes.</p>
   </form>
 </main>
 
@@ -121,6 +124,7 @@ details.tbl-box summary { cursor: pointer; font-weight: 600; padding: 12px 18px;
         <button type="button" class="btn small" id="refresh">Refresh</button>
       </div>
     </div>
+    <label class="me"><input type="checkbox" id="notrack"> <span><b>Don't count my visits on this browser</b><br><span class="note" id="notrackNote"></span></span></label>
     <p class="err" id="dashErr" role="alert" hidden></p>
     <div id="dashBody">
       <div class="tiles">
