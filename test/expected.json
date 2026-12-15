@@ -602,5 +602,6 @@
   "142-pikachu-30th-full-set-30-30.txt": { "number": "", "reserve": "none" },
   "143-pikachu-30th-lot-18-of-30.txt": { "number": "", "reserve": "none" },
   "144-morpeko-secret-rare-number-kept.txt": { "number": "117/84" },
-  "145-pikachu-card-18-of-30-kept.txt": { "number": "18/30" }
+  "145-pikachu-card-18-of-30-kept.txt": { "number": "18/30" },
+  "146-real-same-day-auction-sar-collection.txt": { "card": "30th SAR Collection", "reserve": "none", "warns": ["ends"] }
 }

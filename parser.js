@@ -375,7 +375,8 @@
   // opts.postOnly: the text is just the post (comments are read separately), so a stray "·"
   // line is not where the comments start, and Facebook's "·" separators are dropped.
   function parse(raw, now = new Date(), opts = {}) {
-    let lines = raw.replace(/\r/g, '').split('\n').map(l => l.trim()).filter(Boolean);
+    // Facebook "bold" and "italic" text is made of maths letters (𝟑𝟎𝐓𝐇 𝐒𝐀𝐑): NFKC turns them back into plain ones.
+    let lines = String(raw || '').normalize('NFKC').replace(/\r/g, '').split('\n').map(l => l.trim()).filter(Boolean);
     if (opts.postOnly) lines = lines.filter(l => l !== '·');
     const firstDot = opts.postOnly ? -1 : lines.indexOf('·');
     const splitAt = firstDot > 0 ? firstDot - 1 : lines.length;

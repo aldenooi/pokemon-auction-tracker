@@ -4,7 +4,7 @@
   const chrome = window.patBridge || window.chrome;
   const P = window.AuctionParser;
   // Bump with every change to the website, so you can see which version you have open.
-  const SITE_VERSION = '0.46.0';
+  const SITE_VERSION = '0.47.0';
   const $ = id => document.getElementById(id);
   // The browser can keep an older copy of the page for a few minutes after an update, while this code is
   // always the newest: if the page is older than this code expects, load the page again fresh (once).
@@ -224,7 +224,7 @@ function countdownText(iso) {
   const multiMarket = a => { const each = a.items.map((_, i) => ebayMarket(itemAuction(a, i))); return each.every(Boolean) ? { average: each.reduce((t, x) => t + x.average, 0), each } : { average: null, each }; };
   // Several cards in one listing ("Seq Set Pikachu PSA 10", "set of 3", "trio", "x3 slabs"): no one market price.
   // "4x ETB" is sealed product priced per item, so a count only counts here when it isn't sealed product.
-  const SEVERAL_CARDS = /\b(seq(uential)?\.?\s*set|sequential|complete\s*set|master\s*set|set\s*of\s*\d+|trio|duo|pair|\d+\s*(slabs|cards|singles)|slabs)\b/i;
+  const SEVERAL_CARDS = /\b((sars?|sirs?|irs?|ars?|chr|csr|full\s*arts?|alt\s*arts?|holos?|slabs?|cards?|singles)\s*(collection|binder)|seq(uential)?\.?\s*set|sequential|complete\s*set|master\s*set|set\s*of\s*\d+|trio|duo|pair|\d+\s*(slabs|cards|singles)|slabs)\b/i;
   // "30/30" with "full set" in the post: every card of the set, not card number 30.
   // How many of a set's cards a lot has ("30/30", "18/30 cards"), or null. A raw "30/30" saved before the
   // parser knew this is read the same way (a graded slab keeps its number).
