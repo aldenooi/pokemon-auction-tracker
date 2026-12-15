@@ -4,7 +4,7 @@
   const chrome = window.patBridge || window.chrome;
   const P = window.AuctionParser;
   // Bump with every change to the website, so you can see which version you have open.
-  const SITE_VERSION = '0.37.0';
+  const SITE_VERSION = '0.38.0';
   const $ = id => document.getElementById(id);
   // The browser can keep an older copy of the page for a few minutes after an update, while this code is
   // always the newest: if the page is older than this code expects, load the page again fresh (once).
@@ -228,8 +228,8 @@ function countdownText(iso) {
     if (a.ebaySold != null) return 'typed';
     if (severalCards(a)) return null; // several cards: no one market price to compare with
     if (a.wholeLot) return null;
-    if (a.priceSource === 'pc') return pcPrice(a) ? 'pc' : null;
-    return ebayMarket(a) ? 'ebay' : pcPrice(a) ? 'pc' : null;
+    if (a.priceSource === 'pc') return pcPrice(a) ? 'pc' : tcgPrice(a) ? 'tcg' : null;
+    return ebayMarket(a) ? 'ebay' : pcPrice(a) ? 'pc' : tcgPrice(a) ? 'tcg' : null;
   };
   const marketPrice = a => {
     const src = marketSource(a);
@@ -237,6 +237,7 @@ function countdownText(iso) {
     if (src === 'multi') return multiMarket(a).average;
     if (src === 'ebay') return ebayMarket(a).average * qtyOf(a);
     if (src === 'pc') return pcPrice(a).aud * qtyOf(a);
+    if (src === 'tcg') return tcgPrice(a).aud * qtyOf(a);
     return null;
   };
   // Google Lens with the auction's photo: finds the exact card or product when the title isn't enough.
@@ -612,6 +613,84 @@ function countdownText(iso) {
     const r = await chrome.storage.local.get('auction:' + a.id); const cur = r['auction:' + a.id];
     if (cur) await chrome.storage.local.set({ ['auction:' + a.id]: { ...cur, pc } });
   }
+  // Card price lists (TCGplayer and Cardmarket) from TCGdex: the fallback when there's no eBay AU or PriceCharting
+  // price. Works with every extension version (TCGdex was already allowed for reading card photos) and needs no
+  // eBay page to be opened. Ungraded single cards with a number only, since these are raw card prices.
+  let audPerEur = null;
+  async function loadEurRate() {
+    for (const [url, get] of [['https://api.frankfurter.dev/v1/latest?base=EUR&symbols=AUD', j => j.rates.AUD], ['https://open.er-api.com/v6/latest/EUR', j => j.rates.AUD]]) {
+      try { const r = await get(await (await fetch(url)).json()); if (r > 0.8 && r < 5) { audPerEur = r; return; } } catch {}
+    }
+    audPerEur = 1.65;
+  }
+  const tcgWanted = a => isSingleCard(a) && !a.grade && !!a.cardNumber && !severalCards(a) && !a.example && !a.wholeLot;
+  const tcgQuery = a => `${singleName(a).replace(/\b(ex|gx|v|vmax|vstar)\b.*$/i, '$1')}|${a.cardNumber}`;
+  function tcgPrice(a) {
+    const t = a.tcg;
+    if (!tcgWanted(a) || !t || t.status !== 'ok' || t.query !== tcgQuery(a)) return null;
+    if (t.usd && (audPerUsd || t.rateUsd)) return { aud: Math.round(t.usd * (audPerUsd || t.rateUsd)), from: 'TCGplayer', local: t.usd, unit: 'US', label: t.variant };
+    if (t.eur && (audPerEur || t.rateEur)) return { aud: Math.round(t.eur * (audPerEur || t.rateEur)), from: 'Cardmarket', local: t.eur, unit: '€', label: '30-day average' };
+    return null;
+  }
+  // Pick the card: same Pokémon, same number, from the set with that many cards ("117/84" → a set of 84).
+  async function tcgLookup(a) {
+    const getJson = async url => {
+      const r = window.patBridge || inExtension ? await fetchPage(url) : { status: 200, text: await (await fetch(url)).text() };
+      if (!r || r.error || r.status >= 400) throw new Error((r && r.error) || 'TCGdex answered ' + (r && r.status));
+      return JSON.parse(r.text);
+    };
+    const query = tcgQuery(a);
+    const [first, second] = a.cardNumber.split('/');
+    const lm = first.match(/^([A-Z]*)0*(\d+)$/i);
+    const mon = (singleName(a).match(/[A-Za-zÀ-ÿ'.-]{3,}/) || [''])[0];
+    let tcg;
+    try {
+      if (!lm || !mon) throw new Error('no number');
+      const list = await getJson(`https://api.tcgdex.net/v2/en/cards?name=${encodeURIComponent(mon)}`);
+      const sameNo = c => { const m = String(c.localId || '').match(/^([A-Z]*)0*(\d+)$/i); return m && m[1].toLowerCase() === lm[1].toLowerCase() && m[2] === lm[2]; };
+      const nameWords = singleName(a).toLowerCase().match(/[a-z0-9é]+/g) || [];
+      let cands = (Array.isArray(list) ? list : []).filter(sameNo);
+      // "ex" / "V" in the auction's name has to be in the card's name too, and the other way round.
+      const suffix = n => (n.toLowerCase().match(/\b(ex|gx|v|vmax|vstar|break)\b/) || [''])[0];
+      const sameKind = cands.filter(c => suffix(c.name) === suffix(nameWords.join(' ')));
+      if (sameKind.length) cands = sameKind;
+      const details = [];
+      for (const c of cands.slice(0, 6)) details.push(await getJson(`https://api.tcgdex.net/v2/en/cards/${encodeURIComponent(c.id)}`));
+      const sm = second && second.match(/^[A-Z]*0*(\d+)$/i);
+      let pick = details.filter(d => !sm || (d.set && d.set.cardCount && +d.set.cardCount.official === +sm[1]));
+      if (pick.length !== 1 && a.setName) pick = (pick.length ? pick : details).filter(d => d.set && new RegExp(d.set.name.replace(/[^\w ]/g, '.'), 'i').test(a.setName));
+      const d = pick.length === 1 ? pick[0] : null;
+      if (!d) tcg = { status: 'none', query };
+      else {
+        const tp = (d.pricing && d.pricing.tcgplayer) || {}, cm = (d.pricing && d.pricing.cardmarket) || {};
+        const variant = ['holofoil', 'normal', 'unlimited-holofoil', '1st-edition-holofoil', 'reverse-holofoil'].find(k => tp[k] && tp[k].marketPrice > 0);
+        const eur = cm['avg30'] > 0 ? cm['avg30'] : cm.trend > 0 ? cm.trend : null;
+        tcg = variant || eur ? { status: 'ok', query, id: d.id, name: d.name, set: d.set && d.set.name, variant: variant || null, usd: variant ? tp[variant].marketPrice : null, eur,
+          rateUsd: audPerUsd, rateEur: audPerEur, url: tp[variant] && tp[variant].productId ? `https://www.tcgplayer.com/product/${tp[variant].productId}` : null } : { status: 'none', query, id: d.id };
+      }
+    } catch (e) { tcg = { status: 'error', query, error: String(e.message || e) }; }
+    await store.patch(a.id, { tcg: { ...tcg, checkedAt: new Date().toISOString() } });
+  }
+  let tcgRunning = false;
+  async function tcgQueue() {
+    if (!inExtension || tcgRunning || !store || !store.patch) return;
+    tcgRunning = true;
+    try {
+      if (!audPerUsd) await loadRate();
+      if (!audPerEur) await loadEurRate();
+      // Only cards with no eBay AU or PriceCharting price; checked again after a day, or when the name or number changes.
+      const due = auctions.filter(a => isTracked(a) && tcgWanted(a) && !ebayMarket(a) && !pcPrice(a) &&
+        (!a.tcg || a.tcg.query !== tcgQuery(a) || Date.now() - Date.parse(a.tcg.checkedAt) > 24 * 3600e3));
+      for (const a of due.slice(0, 20)) { await tcgLookup(a); await new Promise(r => setTimeout(r, 500)); }
+    } finally { tcgRunning = false; }
+  }
+  function tcgExplain(a) {
+    const p = tcgPrice(a);
+    if (!p) return '';
+    const t = a.tcg, q = qtyOf(a);
+    const what = `${esc(t.name)}${t.set ? ', ' + esc(t.set) : ''}`;
+    return `<span class="hint">${p.from} price <strong>${money(p.aud)}</strong>${q > 1 ? ` × ${q} = <strong>${money(p.aud * q)}</strong>` : ''} (${p.unit}${p.unit === '€' ? '' : '$'}${p.local.toFixed(2)}, ${esc(p.label || '')}) for ${t.url ? `<a href="${safeHref(t.url)}" target="_blank" rel="noopener">${what}</a>` : what}. Used because there are no eBay AU sales or PriceCharting price yet. Open "eBay AU sold" for Australian prices.</span>`;
+  }
   // Look up tracked auctions that have no PriceCharting price yet, or one older than 12 hours, one at a time.
   let pcRunning = false;
   async function pcQueue() {
@@ -733,7 +812,7 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
           ${a.cardNumber && (a.ebayAuto?.sales || []).length && !ebayMarket(a) ? `<span class="hint">None of the ${(a.ebayAuto.sales || []).length} eBay AU sales were card ${esc(hashNo(a.cardNumber))}. Open "eBay AU sold" again: the search now includes the number.</span>` : ''}
           ${!severalCards(a) && a.ebaySold == null ? `<div class="src-switch">Price from <button type="button" data-act="src-ebay" aria-pressed="${a.priceSource !== 'pc'}">eBay AU</button><button type="button" data-act="src-pc" aria-pressed="${a.priceSource === 'pc'}">PriceCharting</button></div>` : ''}
           ${severalCards(a) && a.ebaySold == null ? `<span class="hint">No market price: this listing has more than one card.</span>` : ''}
-          ${severalCards(a) ? '' : a.priceSource === 'pc' ? pcExplain(a) : `${ebayMarket(a) ? ebayExplain(a) : autoText && !pcPrice(a) ? `<span class="hint">${autoText}</span>` : ''}${auto.checkedAt ? `<span class="hint">eBay checked ${esc(ago(auto.checkedAt))}</span>` : ''}${ebayMarket(a) ? '' : pcExplain(a)}`}
+          ${severalCards(a) ? '' : a.priceSource === 'pc' ? pcExplain(a) : `${ebayMarket(a) ? ebayExplain(a) : autoText && !pcPrice(a) ? `<span class="hint">${autoText}</span>` : ''}${auto.checkedAt ? `<span class="hint">eBay checked ${esc(ago(auto.checkedAt))}</span>` : ''}${ebayMarket(a) ? '' : pcExplain(a)}`}${marketSource(a) === 'tcg' ? tcgExplain(a) : ''}
           <div class="links">${/\/posts\/\d+/.test(a.postUrl || '') ? `<a href="${safeHref(a.postUrl)}" target="_blank" rel="noopener">Facebook post ↗</a>` : ''}${(a.wholeLot || a.multi ? [] : marketLinks(a)).concat(photos(a)[0] && /^https?:/.test(photos(a)[0]) ? [['Image search', lensUrl(photos(a)[0])]] : []).map(([t, u]) => `<a href="${safeHref(u)}" target="_blank" rel="noopener">${t} ↗</a>`).join('')}</div>
         </div>
         <details>
@@ -1405,7 +1484,7 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
       }
       first = false;
       render();
-      pcQueue();
+      pcQueue().then(tcgQueue);
       photoIdQueue();
     }, err => { $('storeStatus').textContent = 'Could not load saved auctions: ' + (err.message || err.code); });
     setInterval(tick, 1000);
