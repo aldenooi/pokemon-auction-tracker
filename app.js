@@ -4,7 +4,7 @@
   const chrome = window.patBridge || window.chrome;
   const P = window.AuctionParser;
   // Bump with every change to the website, so you can see which version you have open.
-  const SITE_VERSION = '0.39.0';
+  const SITE_VERSION = '0.40.0';
   const $ = id => document.getElementById(id);
   // The browser can keep an older copy of the page for a few minutes after an update, while this code is
   // always the newest: if the page is older than this code expects, load the page again fresh (once).
@@ -50,6 +50,9 @@ F
 Reply`;
 
   let auctions = [];
+  // False until the saved auctions have arrived (from the extension, or this browser), so the page
+  // shows loading cards instead of flashing "Nothing tracked yet" on every refresh.
+  let loaded = false;
   let store = null;
   let pendingImage = null;
   let parsed = null;
@@ -957,7 +960,7 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
         <td class="num">${result}</td>
         <td class="num">${esc(localTimeText(endOf(a)))}</td>
       </tr>`;
-    }).join('') : `<tr><td colspan="5" class="hint">Nothing has ended yet.</td></tr>`;
+    }).join('') : `<tr><td colspan="5" class="hint">${loaded ? 'Nothing has ended yet.' : 'Loading…'}</td></tr>`;
   }
 
   function renderUnder() {
@@ -1204,6 +1207,8 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
     if (sort === 'added') list.sort((a, b) => by(added, a, b));
     // Price: the current bid (or the starting bid when nobody has bid yet), lowest first.
     if (sort === 'price') list.sort((a, b) => by(x => x.currentBid ?? x.startBid ?? null, a, b));
+    if (!loaded) { $('count').textContent = ''; return; } // keep the loading cards from app.html
+    $('grid').removeAttribute('aria-busy');
     $('count').textContent = `(${list.length})`;
     showFill();
     // Opened "How this was worked out" and "Fix details" stay open when the cards are redrawn (every update redraws them).
@@ -1486,7 +1491,10 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
     store = await initStore();
     $('storeStatus').textContent = store.kind === 'db' ? 'Saved to this page, on every device' : store.kind === 'chrome' ? $('storeStatus').textContent : 'Saved in this browser';
     let first = true;
+    // If the saved auctions never arrive (extension stopped answering), stop loading after 10 seconds.
+    setTimeout(() => { if (!loaded) { loaded = true; render(); } }, 10000);
     store.subscribe(list => {
+      loaded = true;
       auctions = list.map(derive);
       let lotNo = 0;
       [...auctions].sort((x, y) => String(x.addedAt || '').localeCompare(String(y.addedAt || ''))).forEach(a => { if (a.wholeLot) { a.lotText = a.cardName; a.cardName = `Lot #${++lotNo}`; } });
@@ -1520,7 +1528,7 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
       render();
       pcQueue().then(tcgQueue);
       photoIdQueue();
-    }, err => { $('storeStatus').textContent = 'Could not load saved auctions: ' + (err.message || err.code); });
+    }, err => { loaded = true; render(); $('storeStatus').textContent = 'Could not load saved auctions: ' + (err.message || err.code); });
     setInterval(tick, 1000);
   }
   start();

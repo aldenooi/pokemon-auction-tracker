@@ -91,6 +91,15 @@ label { font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transfo
 .sort-dir { font-size: 1.1rem; line-height: 1; padding: 8px 12px; min-width: 42px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; }
 .empty { color: var(--muted); background: var(--surface); border: 1px dashed var(--line); border-radius: 14px; padding: 28px; text-align: center; }
+/* Loading placeholders: slab-shaped cards shown until the saved auctions arrive, so "Nothing tracked yet" never flashes. */
+.skel .label { min-height: 40px; }
+.skel .bar { display: block; height: 12px; border-radius: 6px; background: var(--line); margin: 0 0 10px; }
+.skel .label .bar { background: rgba(255,255,255,.35); height: 16px; width: 55%; margin: 0; }
+.skel .photo { cursor: default; }
+.skel .bar, .skel .photo { animation: skel-pulse 1.2s ease-in-out infinite; }
+@keyframes skel-pulse { 50% { opacity: .45; } }
+.skel-foot { padding: 12px; }
+.loading-note { grid-column: 1 / -1; color: var(--muted); font-size: .9rem; margin: 0; }
 
 /* The card is drawn like a graded slab: red label strip on top, card window below. */
 .slab { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; display: grid; grid-template-rows: auto auto 1fr; }
@@ -415,7 +424,7 @@ ol.sales li.dropped { text-decoration: line-through; }
         <button type="button" id="sortDir" class="sort-dir" aria-label="Flip sort direction" title="Flip direction">↓</button>
       </div>
     </div>
-    <div class="grid" id="grid"></div>
+    <div class="grid" id="grid" aria-busy="true"><p class="loading-note" role="status">Loading your tracked auctions…</p><div class="slab skel" aria-hidden="true"><div class="label"><span class="bar"></span></div><div class="window"><div class="photo"></div><div><span class="bar" style="width:80%"></span><span class="bar" style="width:60%"></span><span class="bar" style="width:70%"></span><span class="bar" style="width:40%"></span></div></div><div class="skel-foot"><span class="bar" style="width:90%"></span><span class="bar" style="width:50%;margin:0"></span></div></div><div class="slab skel" aria-hidden="true"><div class="label"><span class="bar"></span></div><div class="window"><div class="photo"></div><div><span class="bar" style="width:80%"></span><span class="bar" style="width:60%"></span><span class="bar" style="width:70%"></span><span class="bar" style="width:40%"></span></div></div><div class="skel-foot"><span class="bar" style="width:90%"></span><span class="bar" style="width:50%;margin:0"></span></div></div><div class="slab skel" aria-hidden="true"><div class="label"><span class="bar"></span></div><div class="window"><div class="photo"></div><div><span class="bar" style="width:80%"></span><span class="bar" style="width:60%"></span><span class="bar" style="width:70%"></span><span class="bar" style="width:40%"></span></div></div><div class="skel-foot"><span class="bar" style="width:90%"></span><span class="bar" style="width:50%;margin:0"></span></div></div></div>
   </section>
   <footer class="site-foot">
     <nav aria-label="Site">
