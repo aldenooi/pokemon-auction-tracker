@@ -444,7 +444,7 @@
           const key = postText(post) && snapshotKey(post);
           if (!key || !tracked.has(key) || (msg.id && msg.id !== key)) continue;
           await readPost(post);
-          send(post, true);
+          send(post); // an update only: it must not bring back an auction removed in the meantime
         }
       })();
       return;
@@ -486,76 +486,9 @@
     return { at: new Date().toISOString(), version: chrome.runtime.getManifest().version, comments: allComments(post, postText(post)), images: postImages(post).length, photoSet: photoSet(post), photos: photoInfo(post), outline: out.join('\n') };
   }
 
-  /* ---------- Saved folder ----------
-     Posts you save on Facebook are tracked automatically (the extension also checks your Saved
-     list in the background). Opening a Saved folder tracks anything in it straight away; "Stop" in
-     the box turns that off for the folder. Nothing is clicked: the posts are read in the background. */
-  function savedPosts() {
-    const out = new Map();
-    for (const a of document.querySelectorAll('[role="main"] a[href], a[href*="/groups/"]')) {
-      const h = a.href;
-      // Post ids are numbers or Facebook's newer "pfbid…" codes.
-      let m = h.match(/\/groups\/([^/?#]+)\/(?:posts|permalink)\/(\d+|pfbid\w+)/);
-      const url = m ? `https://www.facebook.com/groups/${m[1]}/posts/${m[2]}/` : null;
-      if (!m) { const mm = h.match(/multi_permalinks=(\d+)/) || h.match(/[?&]story_fbid=(\d+|pfbid\w+)/); if (mm) m = [null, null, mm[1]]; }
-      if (!m || out.has(m[2])) continue;
-      if (m[1] && G && G.isSupported(m[1]) === false) continue; // saved from a group the tracker isn't made for
-      // The saved item around the link: climb while it still holds only this one post.
-      const POSTLINK = 'a[href*="/posts/"], a[href*="/permalink/"], a[href*="story_fbid"], a[href*="multi_permalinks"]';
-      let box = a; for (let i = 0; i < 6 && box.parentElement && box.parentElement.querySelectorAll(POSTLINK).length <= 1 && box.parentElement.getAttribute('role') !== 'main'; i++) box = box.parentElement;
-      out.set(m[2], { id: m[2], groupId: m[1], url: url || h.split('#')[0], text: (box.innerText || a.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 300) });
-    }
-    return [...out.values()];
-  }
-  let savedBusy = false;
-  async function savedScan() {
-    if (!/^\/saved\b/.test(location.pathname)) { document.getElementById('pat-saved')?.remove(); return; }
-    const folder = new URLSearchParams(location.search).get('list_id') || 'all';
-    const list = savedPosts();
-    const st = await chrome.storage.local.get(null);
-    const auto = !((st.settings || {}).savedOff || []).includes(folder);
-    const fresh = list.filter(p => { const a = st['auction:' + ((st.savedIds || {})[p.id] || p.id)]; return !(st.savedIds || {})[p.id] && (!a || (a.tracked === false && !a.dismissed)); });
-    let bar = document.getElementById('pat-saved');
-    if (!bar) {
-      bar = document.createElement('div');
-      bar.id = 'pat-saved';
-      bar.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:99999;background:#141a2b;color:#fff;padding:12px 14px;border-radius:10px;font:600 14px/1.35 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:340px;display:flex;gap:10px;align-items:center;flex-wrap:wrap';
-      bar.addEventListener('click', async e => {
-        const act = e.target.dataset && e.target.dataset.act;
-        if (!act) return;
-        const s = (await chrome.storage.local.get('settings')).settings || {};
-        const off = new Set(s.savedOff || []);
-        if (act === 'track') off.delete(folder); else off.add(folder);
-        await chrome.storage.local.set({ settings: { ...s, savedOff: [...off] } });
-        if (act === 'track') trackSaved(savedPosts());
-        savedScan();
-      });
-      document.body.append(bar);
-    }
-    const btn = 'border:0;border-radius:999px;padding:6px 12px;font:inherit;cursor:pointer';
-    bar.innerHTML = auto
-      ? `<span>✓ Saved posts here are tracked automatically${list.length ? ` (${list.length})` : ''}.</span><button data-act="stop" style="${btn};background:#59607a;color:#fff">Stop</button>`
-      : `<span>Not tracking this folder.</span><button data-act="track" style="${btn};background:#1e8e4a;color:#fff">Track it</button>`;
-    if (auto && fresh.length && !savedBusy) trackSaved(fresh);
-    // What this Saved page showed, so the tracker can show it (and so it can be fixed if posts are missed).
-    clearTimeout(savedReportTimer);
-    savedReportTimer = setTimeout(() => {
-      const links = [...document.querySelectorAll('[role="main"] a[href]')].map(a => a.href.split('?')[0]).filter(h => /facebook\.com\/(?!saved|photo|hashtag)/.test(h));
-      chrome.storage.local.set({ savedPage: { at: new Date().toISOString(), version: chrome.runtime.getManifest().version, folder, found: savedPosts().length, auto,
-        links: [...new Set(links)].slice(0, 40) } }).catch(() => {});
-    }, 4000);
-  }
-  let savedReportTimer = null;
-  function trackSaved(list) {
-    if (!list.length) return;
-    savedBusy = true;
-    chrome.runtime.sendMessage({ type: 'track-saved', posts: list.slice(0, 40) }).catch(() => {});
-    setTimeout(() => { savedBusy = false; }, 30000);
-  }
-
   let timer = null;
-  const soon = () => { clearTimeout(timer); timer = setTimeout(() => { scan(); savedScan(); }, 800); };
-  new MutationObserver(muts => { if (muts.some(m => [...m.addedNodes].some(n => !(n.classList && n.classList.contains('pat-bar')) && n.id !== 'pat-saved' && !(n.closest && n.closest('#pat-saved'))))) soon(); })
+  const soon = () => { clearTimeout(timer); timer = setTimeout(scan, 800); };
+  new MutationObserver(muts => { if (muts.some(m => [...m.addedNodes].some(n => !(n.classList && n.classList.contains('pat-bar'))))) soon(); })
     .observe(document.body, { childList: true, subtree: true });
   soon();
 })();

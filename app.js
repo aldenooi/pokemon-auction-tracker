@@ -848,7 +848,6 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
           <span class="when">${endOf(a) ? esc(localTimeText(endOf(a))) + (a.extendedTo && localTimeText(a.endsAt) !== localTimeText(endOf(a)) ? `<br><small>Anti-snipe extended (was ${esc(localTimeText(a.endsAt).replace(/^.*,\s*(?=[^,]*$)/, ''))})</small>` : '') : ''}</span>
         </div>
         ${(a.parseWarnings || []).length ? `<p class="hint check">Double-check: ${a.parseWarnings.map(w => esc(w.message)).join('; ')}. Fix details if it's wrong.</p>` : ''}
-        ${a.fromSaved && !a.endsAt ? '<p class="hint">Added from your Facebook Saved folder. Its details fill in automatically, or as soon as you open the post on Facebook.</p>' : ''}
         <div class="market">
           
           ${market ? `<div class="mkt"><span class="k">Market value</span><span class="v">${money(market)}</span></div>` : ''}
@@ -1019,7 +1018,7 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
     if (parsed.endsAt && !edited.endsAt) { out.endsAt = parsed.endsAt; out.zone = parsed.zone; }
     // Reads the parser isn't sure of, minus the ones already fixed by hand.
     const fixedBy = { ends: 'endsAt', zone: 'endsAt', 'end-guess': 'endsAt', 'end-past': 'endsAt', 'end-far': 'endsAt', 'zones-disagree': 'endsAt', ampm: 'endsAt', 'bad-date': 'endsAt', card: 'cardName', reserve: 'reserve', 'reserve-unknown': 'reserve', 'lone-price': 'reserve', prices: 'reserve' };
-    out.parseWarnings = (parsed.warnings || []).filter(w => !edited[fixedBy[w.code]] && !(w.code === 'ends' && a.fromSaved) && w.code !== 'end-past' && w.code !== 'bid-jump');
+    out.parseWarnings = (parsed.warnings || []).filter(w => !edited[fixedBy[w.code]] && w.code !== 'end-past' && w.code !== 'bid-jump');
     if (window.PatGroups && a.postUrl && PatGroups.isSupported(a.postUrl) === false) out.parseWarnings.unshift({ code: 'group', message: `It's from a group the tracker isn't made for (it reads ${PatGroups.names})` });
     // A title as long as a sentence is post text, not an item name (usually a whole lot with no
     // single card named): it's shown as "Lot #1", "Lot #2"… instead. Numbers are given after all cards are read.
@@ -1456,18 +1455,6 @@ auto.status === 'none' ? 'No matching eBay AU sales found. Try other search word
           : `Last update ${ago(r.at)}${r.comments != null ? ` · read ${r.comments} comment${r.comments === 1 ? '' : 's'}` : ''}`;
       };
       chrome.storage.local.get('lastScan').then(r => showScan(r.lastScan));
-      // Saved folder: what the extension saw the last time you opened facebook.com/saved, and what it tracked.
-      const showSaved = (page, done) => {
-        const el = $('savedStatus');
-        if (!page && !done) { el.innerHTML = 'Saved folder: open <a href="https://www.facebook.com/saved/" target="_blank" rel="noopener">facebook.com/saved</a> once and the auction posts you saved are tracked.'; return; }
-        const parts = [];
-        if (page) parts.push(`Saved folder opened ${ago(page.at)}: ${page.found} group post${page.found === 1 ? '' : 's'} found${page.auto ? '' : ' (tracking off for that folder)'}`);
-        if (done) parts.push(`${done.tracked} tracked${done.unread ? `, ${done.unread} couldn't be read yet` : ''} (${ago(done.at)})`);
-        el.innerHTML = esc(parts.join(' · ')) + (page && !page.found ? ' · <button type="button" id="savedReport">Copy report for fixing</button>' : '');
-        if ($('savedReport')) $('savedReport').onclick = () => chrome.storage.local.set({ debugDump: { savedPage: page, lastSaved: done || null } });
-      };
-      chrome.storage.local.get(['savedPage', 'lastSaved']).then(r => showSaved(r.savedPage, r.lastSaved));
-      chrome.storage.onChanged.addListener(ch => { if (ch.savedPage || ch.lastSaved) chrome.storage.local.get(['savedPage', 'lastSaved']).then(r => showSaved(r.savedPage, r.lastSaved)); });
       const showGroups = groups => {
         const list = Object.values(groups || {});
         $('watch').hidden = true; // auctions are now picked with the Track button on Facebook

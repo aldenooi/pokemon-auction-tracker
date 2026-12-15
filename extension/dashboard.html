@@ -243,9 +243,9 @@ ol.sales li.dropped { text-decoration: line-through; }
     <div class="row">
       <button type="button" id="benchToggle" hidden>Add Manually</button>
       <button type="button" id="meToggle" hidden>Your Facebook name</button>
+      <button type="button" id="backupToggle" hidden>Backup</button>
       <a class="btn donate" data-donate hidden target="_blank" rel="noopener"><span aria-hidden="true">♥</span> <span data-donate-label>Buy me a Pokémon pack</span></a>
       <span class="status" id="storeStatus">Saved on this device</span>
-      <span class="status" id="savedStatus"></span>
     </div>
   </header>
 
@@ -258,6 +258,30 @@ ol.sales li.dropped { text-decoration: line-through; }
       <input id="meName" autocomplete="off" aria-label="Your Facebook name" style="width:min(240px,100%)">
       <button type="submit" class="primary">Save</button>
     </form>
+  </section>
+
+  <section class="watch" id="restoreBox" hidden aria-labelledby="restoreTitle">
+    <div class="watch-text">
+      <strong id="restoreTitle">Put your tracked auctions back?</strong>
+      <span class="hint" id="restoreText"></span>
+    </div>
+    <div class="row">
+      <button type="button" class="primary" id="restoreYes">Restore them</button>
+      <button type="button" id="restoreNo">No thanks</button>
+    </div>
+  </section>
+
+  <section class="watch" id="backupBox" hidden aria-labelledby="backupTitle">
+    <div class="watch-text">
+      <strong id="backupTitle">Backup</strong>
+      <span class="hint">Your tracked auctions, settings and groups are backed up in this browser as they change, so they come back after you update or reinstall the extension. Download a file to keep a copy elsewhere or move to another computer.</span>
+      <span class="hint" id="backupNote"></span>
+    </div>
+    <div class="row">
+      <button type="button" class="primary" id="backupDownload">Download backup</button>
+      <button type="button" id="backupLoad">Restore from file</button>
+      <input type="file" id="backupFile" accept=".json,application/json" hidden>
+    </div>
   </section>
 
   <section class="watch" id="watch" hidden aria-label="Groups being watched">
