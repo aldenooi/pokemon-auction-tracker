@@ -72,6 +72,19 @@ async function onAuctionSeen(p, fromTabId, track) {
   }
   // Only posts you pressed Track on are kept.
   if (track === false) { if (old) await putAuction({ ...old, tracked: false, dismissed: true }); return; }
+  // An auction you removed, or one erased a week after it ended, only comes back when you press
+  // "+ Track this auction" on it yourself (track === true), never from a background check or the Saved folder.
+  if (!old) {
+    const gone = await goneList();
+    if (isGone(gone, p.key, fp)) {
+      if (track !== true) {
+        // Note this post number too, so the Saved folder skips it by number next time.
+        if (!gone[p.key] && /^(\d+|pfbid\w+)$/.test(p.key)) await chrome.storage.local.set({ gone: { ...gone, [p.key]: { at: new Date().toISOString(), fp, why: 'twin' } } });
+        return;
+      }
+      await forget(p.key, fp);
+    }
+  } else if (old.dismissed && track && track !== true) return;
   if (!track && !(old && old.tracked !== false && !old.dismissed)) return;
   const ownAlbum = reset && old.photoSet && old.photoSet.endsWith('.' + p.key); // the album found by this number is this post's
   const a = reset ? { id: p.key, addedAt: old.addedAt, source: 'facebook', tracked: old.tracked, dismissed: old.dismissed, edited: {},
@@ -205,7 +218,8 @@ function fingerprint(text, seller) {
 async function mergeDuplicates() {
   const groups = new Map();
   for (const a of await allAuctions()) {
-    if (a.source !== 'facebook' || !a.raw) continue;
+    // A removed copy never takes part: merging it used to bring a removed auction back.
+    if (a.source !== 'facebook' || !a.raw || a.dismissed) continue;
     const fp = fingerprint(a.raw, a.seller);
     groups.set(fp, [...(groups.get(fp) || []), a]);
   }
@@ -225,8 +239,52 @@ async function mergeDuplicates() {
     await putAuction(merged);
   }
 }
-chrome.runtime.onInstalled.addListener(mergeDuplicates);
-chrome.runtime.onStartup.addListener(mergeDuplicates);
+
+/* ---------- removed and finished auctions ---------- */
+// Auctions you removed, and ones that ended more than a week ago, are erased for good. A small note of each
+// (its post number and a fingerprint of the post, no bids or photos) is kept for 60 days, so a background
+// check, the Saved folder or a second copy of the post can't bring it back. Pressing "+ Track this auction"
+// on the post yourself always works.
+const KEEP_DAYS = 7, GONE_DAYS = 60, DAY = 864e5;
+async function goneList() { return (await chrome.storage.local.get('gone')).gone || {}; }
+// Matched by post number, or by fingerprint when one side has no real post number yet (the same rule as
+// twins in onAuctionSeen: two different real post numbers are two different posts, like a relisted card).
+const realId = id => /^\d+$/.test(id);
+function isGone(gone, id, fp) {
+  return !!gone[id] || (!!fp && Object.entries(gone).some(([gid, g]) => g && g.fp === fp && !(realId(gid) && realId(id))));
+}
+async function forget(id, fp) {
+  const gone = await goneList();
+  for (const [k, g] of Object.entries(gone)) if (k === id || (fp && g && g.fp === fp && !(realId(k) && realId(id)))) delete gone[k];
+  await chrome.storage.local.set({ gone });
+}
+// When an auction finished: its end time (pushed out by late bids), or with no end time in the post,
+// its last bid or when it was added, whichever is later.
+function finishedAt(a) {
+  const end = a.extendedTo || a.endsAt;
+  if (end) return new Date(end).getTime() || null;
+  return Math.max(new Date(a.lastBidAt || 0).getTime() || 0, new Date(a.addedAt || 0).getTime() || 0) || null;
+}
+async function sweepOld() {
+  const all = await chrome.storage.local.get(null);
+  const gone = { ...(all.gone || {}) };
+  const now = Date.now(), drop = [];
+  let changed = false;
+  for (const [k, a] of Object.entries(all)) {
+    if (!k.startsWith('auction:') || !a) continue;
+    const t = finishedAt(a);
+    const expired = t != null && now - t > KEEP_DAYS * DAY;
+    if (!a.dismissed && !expired) { if (gone[a.id] && a.tracked !== false) { delete gone[a.id]; changed = true; } continue; } // brought back with Undo
+    drop.push(k);
+    if (a.source === 'facebook') { gone[a.id] = { at: new Date(now).toISOString(), fp: a.fingerprint || (a.raw ? fingerprint(a.raw, a.seller) : null), why: a.dismissed ? 'removed' : 'ended' }; changed = true; }
+  }
+  for (const [id, g] of Object.entries(gone)) if (!g || now - new Date(g.at).getTime() > GONE_DAYS * DAY) { delete gone[id]; changed = true; }
+  if (drop.length) await chrome.storage.local.remove(drop);
+  if (changed) await chrome.storage.local.set({ gone });
+}
+async function tidy() { await sweepOld(); await mergeDuplicates(); }
+chrome.runtime.onInstalled.addListener(tidy);
+chrome.runtime.onStartup.addListener(tidy);
 
 /* ---------- eBay sold prices ---------- */
 const ebayQueue = [];
@@ -312,17 +370,19 @@ async function trackSaved(posts) {
   // "pfbid…" links are remembered once read (or tried), so the Saved page doesn't fetch them again and again.
   const ids = (await chrome.storage.local.get('savedIds')).savedIds || {};
   for (const s of posts) {
+    if ((await goneList())[s.id]) continue; // you removed it, or it ended over a week ago
     if (!/^(\d+|pfbid\w+)$/.test(s.id)) continue;
     if (s.groupId && self.PatGroups && self.PatGroups.isSupported(s.groupId) === false) continue;
     if (/^pfbid/.test(s.id) && ids[s.id] && (ids[s.id] !== 'unread' || s.background)) continue;
     const before = await getAuction(s.id);
     if (before && (before.dismissed || before.tracked !== false)) continue; // already tracked, or you removed it
-    const key = await silentCheck(s.url, s.groupId, s.id, s.background ? 'auction' : true);
+    const key = await silentCheck(s.url, s.groupId, s.id, s.background ? 'auction' : 'saved');
     const now = await getAuction(key || s.id);
     if (/^pfbid/.test(s.id)) { ids[s.id] = key || 'unread'; await chrome.storage.local.set({ savedIds: ids }); }
     if (/^pfbid/.test(s.id) && !key) { report.unread++; continue; } // a pfbid link that couldn't be read: no number to track it by yet
     if (now && now.tracked !== false && !now.dismissed) report.tracked++;
     else if (s.background) continue; // found in the background but unreadable: wait until you open it
+    else if ((await goneList())[s.id]) continue; // the same post as one you removed
     else {
       await putAuction({ ...(before || {}), id: s.id, source: 'facebook', postUrl: s.url, addedAt: (before && before.addedAt) || report.at,
         raw: (before && before.raw) || s.text, tracked: true, dismissed: false, fromSaved: true });
@@ -509,7 +569,7 @@ async function autoUpdate() {
 }
 // Create the timer once; re-creating it every time the extension wakes up would keep pushing it back.
 chrome.alarms.get('auto-update', al => { if (!al) chrome.alarms.create('auto-update', { periodInMinutes: 1 }); });
-chrome.alarms.onAlarm.addListener(al => { if (al.name === 'auto-update') { autoUpdate(); pollSaved(); } });
+chrome.alarms.onAlarm.addListener(al => { if (al.name === 'auto-update') { sweepOld().then(autoUpdate); pollSaved(); } });
 
 // Phone sync was removed: clear the pairing an older version saved.
 chrome.storage.local.remove('phoneSync');

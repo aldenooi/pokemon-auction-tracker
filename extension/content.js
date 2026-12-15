@@ -444,7 +444,7 @@
           const key = postText(post) && snapshotKey(post);
           if (!key || !tracked.has(key) || (msg.id && msg.id !== key)) continue;
           await readPost(post);
-          send(post, true);
+          send(post); // an update only: it must not bring back an auction removed in the meantime
         }
       })();
       return;

@@ -61,6 +61,10 @@ PriceCharting ──pc-content.js───────────────�
 
 To update, pull the latest code, press the reload arrow on the extension in `chrome://extensions`, and refresh Facebook.
 
+**Tracked auctions survive updates.** `extension/manifest.json` carries a fixed public `key`, so Chrome gives the extension the same ID (`chpoecjkndljhiapmimbfaedkjakdije`) whichever folder it is loaded from, and its storage carries over. Before this, each new folder was a new extension with empty storage. As a second safety net, [`backup.js`](backup.js) keeps a copy of the extension's auctions, settings and groups in the website's own browser storage; when the tracker opens with a fresh install that is missing auctions from that copy, it offers to restore them. The **Backup** button downloads or restores a JSON file.
+
+**Removed and old auctions.** Removing an auction erases it, and auctions that ended more than a week ago (or, with no end time, whose last bid or add date is over a week old) are erased by the background worker. A small note of each (post number and post fingerprint) is kept in `gone` for 60 days so background checks, the Saved folder or a duplicate copy can't bring it back; pressing **+ Track this auction** on the post again always works.
+
 ### Without the extension
 
 Open `app.html` (or the live tracker) and paste a post with its comments. It is parsed the same way and saved in that browser.

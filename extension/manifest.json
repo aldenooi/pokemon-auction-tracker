@@ -81,5 +81,6 @@
   },
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'self'; base-uri 'self'; frame-ancestors 'none'"
-  }
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzEMDJBUtdvapqNqudWibysbyQPZvDIiekQVuebpW4m8IzApnrGap/IY1+D8eYd36Sur0195YqyLfaWeAcHYZQwGWn0690aBWTIimvlIJwJ50vcp59oE+wR+TNKExnzY/g4l4ezDLfjQ3raorRJMyHuRIWCZQwKfhecrEKQK7U4e4zoaIrM/dvJHwpYFANYR6RnMq17jIdo4jOaCBTBJMA01FaA7gJrLZfx3aEZjG/IJ3cWfP86t8jR5vjXL/4HcFFriOgfFPjM3LsYoyTXdJGklRdI3zcmuW4Y/QooUg63i3YwH37fFEN5/RqLSkFgPMaWcFiJe58DeVsMqwUYN3fwIDAQAB"
 }
