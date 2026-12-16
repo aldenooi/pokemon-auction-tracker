@@ -4,7 +4,7 @@
   const chrome = window.patBridge || window.chrome;
   const P = window.AuctionParser;
   // Bump with every change to the website, so you can see which version you have open.
-  const SITE_VERSION = '0.49.0';
+  const SITE_VERSION = '0.49.1';
   const $ = id => document.getElementById(id);
   // The browser can keep an older copy of the page for a few minutes after an update, while this code is
   // always the newest: if the page is older than this code expects, load the page again fresh (once).
@@ -266,7 +266,21 @@ function countdownText(iso) {
       render();
     } catch { /* no list (e.g. inside the extension): sales aren't checked by Pokémon */ }
   }
-  const monsIn = t => monNames ? [...new Set(monNames.filter(x => x.re.test(String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, ''))).map(x => x.n))] : [];
+  // Checking a title against all ~1,000 names is slow and runs for every sale on every render (and in sorting),
+  // which froze the page, so each title is only checked once.
+  const monCache = new Map();
+  const monsIn = t => {
+    if (!monNames) return [];
+    const k = String(t);
+    let r = monCache.get(k);
+    if (!r) {
+      const plain = k.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      r = [...new Set(monNames.filter(x => plain.includes(x.n) && x.re.test(plain)).map(x => x.n))];
+      if (monCache.size > 5000) monCache.clear();
+      monCache.set(k, r);
+    }
+    return r;
+  };
 
   // eBay AU average, worked out from the sales the extension saved (with their sold dates):
   // the 10 most recent sales from the 90 days before the auction was posted (widened to 180 or
