@@ -4,7 +4,7 @@
   const chrome = window.patBridge || window.chrome;
   const P = window.AuctionParser;
   // Bump with every change to the website, so you can see which version you have open.
-  const SITE_VERSION = '0.49.0';
+  const SITE_VERSION = '0.49.2';
   const $ = id => document.getElementById(id);
   // The browser can keep an older copy of the page for a few minutes after an update, while this code is
   // always the newest: if the page is older than this code expects, load the page again fresh (once).
@@ -258,15 +258,32 @@ function countdownText(iso) {
   const qtyOf = a => (a.qty > 1 ? a.qty : 1);
 
   // Pokémon names (vendor/pokemon-names.json, the list the photo reader uses), to tell which Pokémon an eBay title is about.
+  // Names are looked up word by word (one Map lookup per word, pair and triple of words), and each title's
+  // answer is remembered: the average is worked out for every card on every render.
   let monNames = null;
+  const monCache = new Map();
+  const monNorm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’.]/g, '').replace(/[^a-z0-9♀♂]+/g, ' ').trim();
   async function loadMonNames() {
     try {
       const list = await (await fetch(new URL('vendor/pokemon-names.json', document.baseURI))).json();
-      monNames = list.filter(n => n.length >= 3).map(n => ({ n: n.toLowerCase(), re: new RegExp(`(^|[^a-z])${n.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z])`, 'i') }));
+      const map = new Map();
+      for (const n of list) { const k = monNorm(n); if (k.length >= 3 && k.split(' ').length <= 3) map.set(k, n.toLowerCase()); }
+      monNames = map; monCache.clear();
       render();
     } catch { /* no list (e.g. inside the extension): sales aren't checked by Pokémon */ }
   }
-  const monsIn = t => monNames ? [...new Set(monNames.filter(x => x.re.test(String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, ''))).map(x => x.n))] : [];
+  function monsIn(t) {
+    if (!monNames) return [];
+    const key = String(t || '');
+    let hit = monCache.get(key);
+    if (hit) return hit;
+    const w = monNorm(key).split(' '), found = new Set();
+    for (let i = 0; i < w.length; i++) for (let len = 1; len <= 3 && i + len <= w.length; len++) { const n = monNames.get(w.slice(i, i + len).join(' ')); if (n) found.add(n); }
+    hit = [...found];
+    if (monCache.size > 5000) monCache.clear();
+    monCache.set(key, hit);
+    return hit;
+  }
 
   // eBay AU average, worked out from the sales the extension saved (with their sold dates):
   // the 10 most recent sales from the 90 days before the auction was posted (widened to 180 or
