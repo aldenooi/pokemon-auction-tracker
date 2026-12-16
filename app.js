@@ -4,7 +4,7 @@
   const chrome = window.patBridge || window.chrome;
   const P = window.AuctionParser;
   // Bump with every change to the website, so you can see which version you have open.
-  const SITE_VERSION = '0.48.0';
+  const SITE_VERSION = '0.49.0';
   const $ = id => document.getElementById(id);
   // The browser can keep an older copy of the page for a few minutes after an update, while this code is
   // always the newest: if the page is older than this code expects, load the page again fresh (once).
@@ -257,6 +257,17 @@ function countdownText(iso) {
   const lensUrl = u => `https://lens.google.com/uploadbyurl?url=${encodeURIComponent(u)}`;
   const qtyOf = a => (a.qty > 1 ? a.qty : 1);
 
+  // Pokémon names (vendor/pokemon-names.json, the list the photo reader uses), to tell which Pokémon an eBay title is about.
+  let monNames = null;
+  async function loadMonNames() {
+    try {
+      const list = await (await fetch(new URL('vendor/pokemon-names.json', document.baseURI))).json();
+      monNames = list.filter(n => n.length >= 3).map(n => ({ n: n.toLowerCase(), re: new RegExp(`(^|[^a-z])${n.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z])`, 'i') }));
+      render();
+    } catch { /* no list (e.g. inside the extension): sales aren't checked by Pokémon */ }
+  }
+  const monsIn = t => monNames ? [...new Set(monNames.filter(x => x.re.test(String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, ''))).map(x => x.n))] : [];
+
   // eBay AU average, worked out from the sales the extension saved (with their sold dates):
   // the 10 most recent sales from the 90 days before the auction was posted (widened to 180 or
   // 365 days if there are fewer than 3), dropping the highest and lowest when there are 5 or more.
@@ -271,11 +282,15 @@ function countdownText(iso) {
     if (all.some(s => s.t)) all = all.filter(s => s.t);
     // Only sales of this exact card, when its number is known (eBay also lists near matches).
     let sales = a.cardNumber ? all.filter(s => sameNumber(s.title || '', a.cardNumber)) : all;
+    // Only sales of this Pokémon: a "Machamp Base Set Holo" search also brings up Lapras, Electrode and Moltres
+    // from the same set. A title naming 3 or more Pokémon is a lot.
+    const mons = productKind(a.cardName) && !isSingleCard(a) ? [] : monsIn(singleName(a));
+    if (mons.length) sales = sales.filter(s => { const m = monsIn(s.title || ''); return m.length < 3 && mons.some(x => m.includes(x)); });
     // Raw card: leave out graded copies. Graded card: keep only the same grade (e.g. PSA 10).
     const gm = (a.grade || '').match(/^(\w+)\s*([\d.]+)$/);
     const before = sales.length;
     if (gm) sales = sales.filter(s => new RegExp(`\\b${gm[1]}\\s*${gm[2].replace('.', '\\.')}(?![\\d.])`, 'i').test(s.title || ''));
-    else if (isSingleCard(a)) sales = sales.filter(s => !GRADED_TITLE.test(s.title || ''));
+    else if (isSingleCard(a) || mons.length) sales = sales.filter(s => !GRADED_TITLE.test(s.title || ''));
     const otherGrade = before - sales.length;
     // Sealed product: only the same kind (a booster box's average leaves out ETBs, bundles and packs).
     const kind = !isSingleCard(a) && productKind(a.cardName);
@@ -307,7 +322,7 @@ function countdownText(iso) {
     const real = sales.filter(s => !s.bestOffer);
     const bestOffer = !real.length && sales.length > 0;
     if (real.length) sales = real;
-    if (a.cardNumber && all.length && !sales.length) return null;
+    if ((a.cardNumber || mons.length) && all.length && !sales.length) return null;
     if (!sales.length) return auto.average && auto.currency !== 'USD' ? { average: auto.average, count: auto.count, legacy: true } : null;
     const ref = new Date(a.addedAt || auto.checkedAt || Date.now()).getTime();
     let days = null, pool = [];
@@ -320,7 +335,7 @@ function countdownText(iso) {
     const average = Math.round(kept.reduce((t, x) => t + x.price, 0) / kept.length);
     const times = used.map(x => x.t).filter(Boolean);
     return { average, used, kept, dropped, days, otherCards: all.length - sales.length - otherGrade - otherKind - lots, otherGrade, otherKind, kind, lots, older: sales.length - pool.length, skipped: pool.length - used.length,
-      from: times.length ? Math.min(...times) : null, to: times.length ? Math.max(...times) : null, count: used.length, bestOffer };
+      from: times.length ? Math.min(...times) : null, to: times.length ? Math.max(...times) : null, count: used.length, bestOffer, mons };
   }
   const shortDate = t => new Date(t).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
   function ebayExplain(a) {
@@ -335,7 +350,7 @@ function countdownText(iso) {
       m.otherGrade ? `Left out ${m.otherGrade} ${a.grade ? `sale${m.otherGrade === 1 ? '' : 's'} that weren't ${esc(a.grade)}` : `graded sale${m.otherGrade === 1 ? '' : 's'} (this card is ungraded)`}.` : '',
       m.otherKind ? `Left out ${m.otherKind} sale${m.otherKind === 1 ? '' : 's'} of other products (not a ${({ etb: 'Elite Trainer Box', bundle: 'booster bundle', case: 'booster case', box: 'booster box', tin: 'tin', blister: 'blister', collection: 'collection box', pack: 'pack' })[m.kind]}).` : '',
       m.lots ? `Left out ${m.lots} lot${m.lots === 1 ? '' : 's'} or bundle${m.lots === 1 ? '' : 's'} with more than one item.` : '',
-      m.otherCards ? `Left out ${m.otherCards} sale${m.otherCards === 1 ? '' : 's'} of other cards (not ${esc(hashNo(a.cardNumber))}).` : '',
+      m.otherCards ? `Left out ${m.otherCards} sale${m.otherCards === 1 ? '' : 's'} of other cards (not ${a.cardNumber ? esc(hashNo(a.cardNumber)) : esc(m.mons.map(x => x.replace(/(^|[\s-])([a-z])/g, (q, b, c) => b + c.toUpperCase())).join(' or '))}).` : '',
       m.older ? `Left out ${m.older} older sale${m.older === 1 ? '' : 's'}.` : '',
       m.skipped ? `Left out ${m.skipped} more from that period beyond the 10 most recent.` : '',
       m.dropped.length ? `Dropped the highest (${money(m.dropped[1].price)}) and lowest (${money(m.dropped[0].price)}) so one odd sale doesn't skew it.` : '',
@@ -1553,7 +1568,7 @@ auto.status === 'none' ? (inExtension && !extAtLeast(0, 37) ? `eBay changed its 
         $('raw').value = EXAMPLE; readBench();
         $('parseNote').textContent = 'Example post loaded. Press Add to tracker to try it, or Clear and paste your own.';
       }
-      if (first) loadSetNames();
+      if (first) { loadSetNames(); loadMonNames(); }
       first = false;
       render();
       pcQueue().then(tcgQueue);
