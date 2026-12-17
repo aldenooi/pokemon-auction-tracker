@@ -4,7 +4,7 @@
   const chrome = window.patBridge || window.chrome;
   const P = window.AuctionParser;
   // Bump with every change to the website, so you can see which version you have open.
-  const SITE_VERSION = '0.50.0';
+  const SITE_VERSION = '0.50.1';
   const $ = id => document.getElementById(id);
   // The browser can keep an older copy of the page for a few minutes after an update, while this code is
   // always the newest: if the page is older than this code expects, load the page again fresh (once).
@@ -1275,7 +1275,7 @@ auto.status === 'none' ? (inExtension && !extAtLeast(0, 37) ? `eBay changed its 
     const openNow = new Set([...$('grid').querySelectorAll('.slab details[open]')].map(d => d.closest('.slab').dataset.id + '|' + [...d.closest('.slab').querySelectorAll('details')].indexOf(d)));
     queueMicrotask(() => openNow.forEach(k => { const [id, i] = k.split('|'); const card = [...$('grid').querySelectorAll('.slab')].find(c => c.dataset.id === id); const d = card && card.querySelectorAll('details')[+i]; if (d) d.open = true; }));
     $('grid').innerHTML = list.length ? list.map(renderCard).join('') :
-      `<div class="empty">${auctions.some(isTracked) ? 'Nothing matches this filter.' : inExtension ? 'Nothing tracked yet. Open your auction group on Facebook and press "+ Track this auction" on any auction post.' : 'No auctions yet. Paste a post above and press Add to tracker.'}</div>`;
+      `<div class="empty">${auctions.some(isTracked) ? (filter === 'live' ? 'No auctions tracked so far.' : 'Nothing matches this filter.') : inExtension ? 'Nothing tracked yet. Open your auction group on Facebook and press "+ Track this auction" on any auction post.' : 'No auctions yet. Paste a post above and press Add to tracker.'}</div>`;
   }
 
   function tick() {
