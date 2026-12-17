@@ -4,7 +4,7 @@
   const chrome = window.patBridge || window.chrome;
   const P = window.AuctionParser;
   // Bump with every change to the website, so you can see which version you have open.
-  const SITE_VERSION = '0.49.3';
+  const SITE_VERSION = '0.49.4';
   const $ = id => document.getElementById(id);
   // The browser can keep an older copy of the page for a few minutes after an update, while this code is
   // always the newest: if the page is older than this code expects, load the page again fresh (once).
@@ -1004,10 +1004,6 @@ auto.status === 'none' ? (inExtension && !extAtLeast(0, 37) ? `eBay changed its 
     const now = Date.now();
     const done = auctions.filter(a => isTracked(a) && endOf(a) && new Date(endOf(a)) <= now)
       .sort((x, y) => new Date(endOf(y)) - new Date(endOf(x)));
-    const note = done.length
-      ? `${done.length} finished auction${done.length === 1 ? '' : 's'} you tracked, with what each went for. Newest first. Remove one with ✕ on its card in Tracking (show "All, including ended").`
-      : 'Auctions you track show up here once they finish, with what they went for.';
-    if ($('endedNote').textContent !== note) $('endedNote').textContent = note;
     setHtml($('endedList'), done.length ? done.map(a => {
       const bid = a.currentBid ?? null;
       const avg = marketPrice(a);
