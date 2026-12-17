@@ -86,6 +86,23 @@
   });
   $('refresh').addEventListener('click', load);
 
+  /* ---------- reset ---------- */
+  const resetConfirm = show => { $('resetConfirm').hidden = !show; $('resetAsk').hidden = show; if (show) $('resetMsg').textContent = ''; };
+  $('resetAsk').addEventListener('click', () => resetConfirm(true));
+  $('resetNo').addEventListener('click', () => resetConfirm(false));
+  $('resetYes').addEventListener('click', async () => {
+    $('resetYes').disabled = true; $('resetMsg').textContent = 'Resetting…';
+    let msg;
+    try {
+      const r = await fetch('/api/reset', { method: 'POST', credentials: 'same-origin' });
+      const j = await r.json().catch(() => ({}));
+      msg = r.ok ? 'Stats reset. Counting starts again from now.' : (j.error || 'Reset failed (' + r.status + ').');
+      if (r.status === 401) return showLogin('');
+    } catch { msg = 'Couldn\'t reach the server.'; }
+    $('resetYes').disabled = false; resetConfirm(false); $('resetMsg').textContent = msg;
+    load();
+  });
+
   /* ---------- rendering ---------- */
   const sum = (rows, k) => rows.reduce((a, d) => a + (d[k] || 0), 0);
   function delta(el, now, before, label) {
