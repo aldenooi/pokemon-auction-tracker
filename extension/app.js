@@ -4,7 +4,7 @@
   const chrome = window.patBridge || window.chrome;
   const P = window.AuctionParser;
   // Bump with every change to the website, so you can see which version you have open.
-  const SITE_VERSION = '0.49.2';
+  const SITE_VERSION = '0.49.4';
   const $ = id => document.getElementById(id);
   // The browser can keep an older copy of the page for a few minutes after an update, while this code is
   // always the newest: if the page is older than this code expects, load the page again fresh (once).
@@ -380,6 +380,8 @@ function countdownText(iso) {
       <details class="how"><summary>How this was worked out</summary><p class="hint">${how}</p><ol class="sales">${list}</ol></details>`;
   }
   const endOf = a => a.extendedTo || a.endsAt;
+  // Ended more than 10 minutes ago: the tracker has read the final bid and nothing about it changes any more.
+  const settled = a => !!endOf(a) && Date.now() - new Date(endOf(a)) > 10 * 60e3;
   function verdict(a) {
     const market = marketPrice(a);
     // No bids yet counts as $0, so the card still compares against the eBay price.
@@ -782,7 +784,7 @@ function countdownText(iso) {
       if (!audPerUsd) await loadRate();
       if (!audPerEur) await loadEurRate();
       // Only cards with no eBay AU or PriceCharting price; checked again after a day, or when the name or number changes.
-      const due = auctions.filter(a => isTracked(a) && tcgWanted(a) && !ebayMarket(a) && !pcPrice(a) &&
+      const due = auctions.filter(a => isTracked(a) && tcgWanted(a) && !ebayMarket(a) && !pcPrice(a) && !(a.tcg && settled(a)) &&
         (!a.tcg || a.tcg.query !== tcgQuery(a) || Date.now() - Date.parse(a.tcg.checkedAt) > 24 * 3600e3));
       for (const a of due.slice(0, 20)) { await tcgLookup(a); await new Promise(r => setTimeout(r, 500)); }
     } finally { tcgRunning = false; }
@@ -806,7 +808,8 @@ function countdownText(iso) {
     try {
       if (!audPerUsd) await loadRate();
       // Prices read from a page you opened, or checks PriceCharting refused, wait until the search words change.
-      const due = auctions.filter(a => isTracked(a) && !a.example && !a.wholeLot && (!a.pc || a.pc.query !== pcQuery(a) ||
+      // A finished auction keeps the price it was looked up with; it isn't checked again.
+      const due = auctions.filter(a => isTracked(a) && !a.example && !a.wholeLot && !(a.pc && settled(a)) && (!a.pc || a.pc.query !== pcQuery(a) ||
         (a.pc.source !== 'page' && a.pc.status !== 'blocked' && !/ 403$/.test(a.pc.error || '') && Date.now() - Date.parse(a.pc.checkedAt) > 12 * 3600e3)));
       for (const a of due) { await pcLookup(a); await new Promise(r => setTimeout(r, 1500)); }
     } finally { pcRunning = false; }
@@ -819,7 +822,7 @@ function countdownText(iso) {
     if (!inExtension || !window.PhotoId || photoIdRunning || photoIdOff) return;
     photoIdRunning = true;
     try {
-      const due = auctions.filter(a => isTracked(a) && !a.example && a.source === 'facebook' && photos(a).some(u => /^https:/.test(u)) &&
+      const due = auctions.filter(a => isTracked(a) && !a.example && a.source === 'facebook' && !(a.photoId && settled(a)) && photos(a).some(u => /^https:/.test(u)) &&
         (!a.photoId || (a.photoId.key !== photoIdKey(a) && a.photoId.status !== 'error') || (a.photoId.v || 1) < 13 || (a.photoId.status === 'partial' && Date.now() - Date.parse(a.photoId.at) > 6 * 3600e3) || (a.photoId.status === 'error' && ((a.photoId.v || 1) < 13 || Date.now() - Date.parse(a.photoId.at) > 15 * 60e3))));
       for (const a of due) {
         let result;
@@ -978,7 +981,7 @@ auto.status === 'none' ? (inExtension && !extAtLeast(0, 37) ? `eBay changed its 
       .sort((a, b) => new Date(endOf(a) || 8e15) - new Date(endOf(b) || 8e15));
     $('foundSection').hidden = !found.length;
     $('foundCount').textContent = `(${found.length})`;
-    $('foundList').innerHTML = found.map(renderFoundRow).join('');
+    setHtml($('foundList'), found.map(renderFoundRow).join(''));
   }
 
   // Undervalued view: every live tracked auction, ranked by how far the bid sits under the eBay average.
@@ -990,14 +993,18 @@ auto.status === 'none' ? (inExtension && !extAtLeast(0, 37) ? `eBay changed its 
   const hashNo = n => '#' + String(n || '').replace(/^#\s*/, '');
   const normName = n => String(n || '').toLowerCase().replace(/\s+/g, ' ').trim();
   const mine = a => !!(myName && a.topBidder && normName(a.topBidder) === normName(myName));
+  // Lists are only redrawn when what they show has changed. Every bid update on any auction calls render(),
+  // and rewriting an unchanged list reloads its photos and makes it flicker and jump (the Ended view most of all).
+  function setHtml(el, html) {
+    if (!el || el._html === html) return;
+    el._html = html;
+    el.innerHTML = html;
+  }
   function renderEnded() {
     const now = Date.now();
     const done = auctions.filter(a => isTracked(a) && endOf(a) && new Date(endOf(a)) <= now)
       .sort((x, y) => new Date(endOf(y)) - new Date(endOf(x)));
-    $('endedNote').textContent = done.length
-      ? `${done.length} finished auction${done.length === 1 ? '' : 's'} you tracked, with what each went for. Newest first. Remove one with ✕ on its card in Tracking (show "All, including ended").`
-      : 'Auctions you track show up here once they finish, with what they went for.';
-    $('endedList').innerHTML = done.length ? done.map(a => {
+    setHtml($('endedList'), done.length ? done.map(a => {
       const bid = a.currentBid ?? null;
       const avg = marketPrice(a);
       const reserveMissed = a.reserve > 0 && bid != null && bid < a.reserve;
@@ -1016,7 +1023,7 @@ auto.status === 'none' ? (inExtension && !extAtLeast(0, 37) ? `eBay changed its 
         <td class="num">${result}</td>
         <td class="num">${esc(localTimeText(endOf(a)))}</td>
       </tr>`;
-    }).join('') : `<tr><td colspan="5" class="hint">${loaded ? 'Nothing has ended yet.' : 'Loading…'}</td></tr>`;
+    }).join('') : `<tr><td colspan="5" class="hint">${loaded ? 'Nothing has ended yet.' : 'Loading…'}</td></tr>`);
   }
 
   function renderUnder() {
@@ -1028,7 +1035,7 @@ auto.status === 'none' ? (inExtension && !extAtLeast(0, 37) ? `eBay changed its 
       return { a, bid, avg, diff: bid != null && avg ? avg - bid : null, pct: bid != null && avg ? (avg - bid) / avg : null };
     }).filter(r => r.diff != null && r.diff > 0) // only auctions whose bid is under the market value
       .sort((x, y) => y.pct - x.pct);
-    $('underList').innerHTML = rows.length ? rows.map(({ a, bid, avg, diff, pct }) => {
+    setHtml($('underList'), rows.length ? rows.map(({ a, bid, avg, diff, pct }) => {
       const cd = countdownText(endOf(a));
       const diffCell = diff == null ? (avg ? '' : `<a href="${safeHref(marketLinks(a)[0][1])}" target="_blank" rel="noopener">eBay AU sold ↗</a>`)
         : `<span class="${diff >= 0 ? 'diff-good' : 'diff-bad'}">${diff >= 0 ? money(diff) + ' under' : money(-diff) + ' over'} (${Math.round(Math.abs(pct) * 100)}%)</span>`;
@@ -1040,7 +1047,7 @@ auto.status === 'none' ? (inExtension && !extAtLeast(0, 37) ? `eBay changed its 
         <td class="num">${diffCell}</td>
         <td class="num"><span class="countdown${cd.soon ? ' soon' : ''}" data-ends="${esc(endOf(a) || '')}">${cd.text}</span></td>
       </tr>`;
-    }).join('') : `<tr><td colspan="5" class="hint">No live auctions are under market value right now.</td></tr>`;
+    }).join('') : `<tr><td colspan="5" class="hint">No live auctions are under market value right now.</td></tr>`);
   }
 
   // Facebook auctions are re-read from the saved post text and comments every time the page loads,
