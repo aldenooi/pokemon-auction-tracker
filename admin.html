@@ -83,6 +83,10 @@ details.tbl-box summary { cursor: pointer; font-weight: 600; padding: 12px 18px;
 .tbl th { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .loading .tiles, .loading .panel { opacity: .5; transition: opacity .2s; }
 .dash .err { color: var(--bad); }
+.reset { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 20px; font-size: .9rem; }
+.reset #resetConfirm { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.reset .danger { background: var(--bad); border-color: var(--bad); color: #fff; }
+.reset .note { color: var(--muted); }
 .me { display: flex; gap: 10px; align-items: flex-start; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; margin-bottom: 16px; cursor: pointer; font-size: .92rem; }
 .me input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--accent); flex: none; }
 .me .note { color: var(--muted); font-size: .82rem; }
@@ -159,6 +163,13 @@ details.tbl-box summary { cursor: pointer; font-weight: 600; padding: 12px 18px;
         </section>
       </div>
       <details class="panel tbl-box"><summary>Show the numbers for each day</summary><div class="tbl-wrap"><table class="tbl" id="daily"></table></div></details>
+      <div class="reset">
+        <button type="button" class="btn small" id="resetAsk">Reset all stats…</button>
+        <span id="resetConfirm" hidden>Delete every visit and download count and start again from zero? This can't be undone.
+          <button type="button" class="btn small danger" id="resetYes">Yes, reset</button>
+          <button type="button" class="btn small" id="resetNo">Cancel</button></span>
+        <span class="note" id="resetMsg" role="status"></span>
+      </div>
     </div>
   </div>
 </main>
