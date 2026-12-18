@@ -53,5 +53,9 @@ const vx = E.matcher('Vulpix 005 Japanese PSA 9', 'PSA 9');
 check('vulpix: matches', ['PSA 9 Vulpix #005 Japanese Pokemon Card', 'Japanese Vulpix 005/018 PSA9 MINT', 'Vulpix #5 Japanese PSA 9'].map(vx), [true, true, true]);
 check('vulpix: others left out', ['PSA 9 Vulpix 037/165 Japanese 151', 'PSA 9 Vulpix 005 English', 'PSA 10 Vulpix 005 Japanese'].map(vx), [false, false, false]);
 
+// Delivery the buyer paid, read from each sold listing: "+AU $13.44 delivery", "Free delivery", none shown.
+check('151 jp box: delivery read', jp.slice(0, 6).map(s => s.ship), [13.44, 9.99, 6.92, 7.61, 10.47, 0]);
+check('shipping: wordings', ['+AU $6.92 delivery by Mon 21 Dec', '+$5.00 postage', '+US $12.50 shipping', 'Free postage', 'Local pickup', '+AU $1,020.00 delivery'].map(E.shipping), [6.92, 5, 12.5, 0, null, 1020]);
+
 console.log(bad ? `${bad} failing` : 'all eBay checks pass');
 process.exitCode = bad ? 1 : 0;

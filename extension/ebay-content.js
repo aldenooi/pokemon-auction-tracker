@@ -32,7 +32,7 @@
     const diag = sales.diag || {};
     const s = EbaySold.summarise(sales);
     // Every matching sale with its date, so the tracker can work out the average itself (e.g. only recent sales).
-    const list = sales.slice(0, 60).map(x => ({ price: x.price, soldDate: x.soldDate, title: x.title, url: x.url, currency: x.currency, ...(x.bestOffer ? { bestOffer: true } : {}) }));
+    const list = sales.slice(0, 60).map(x => ({ price: x.price, soldDate: x.soldDate, title: x.title, url: x.url, currency: x.currency, ...(x.ship != null ? { ship: x.ship } : {}), ...(x.bestOffer ? { bestOffer: true } : {}) }));
     const result = s.count ? { status: 'ok', ...s, sales: list } : { status: 'none', sales: list, diag, version: chrome.runtime.getManifest().version };
     chrome.runtime.sendMessage({ type: 'ebay-result', id, item: item != null ? +item : null, result: { ...result, query, checkedAt: new Date().toISOString() } });
     badge(s.count

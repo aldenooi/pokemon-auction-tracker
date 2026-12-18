@@ -4,7 +4,7 @@
   const chrome = window.patBridge || window.chrome;
   const P = window.AuctionParser;
   // Bump with every change to the website, so you can see which version you have open.
-  const SITE_VERSION = '0.51.0';
+  const SITE_VERSION = '0.52.0';
   const $ = id => document.getElementById(id);
   // The browser can keep an older copy of the page for a few minutes after an update, while this code is
   // always the newest: if the page is older than this code expects, load the page again fresh (once).
@@ -294,7 +294,7 @@ function countdownText(iso) {
   const soldLink = u => /\/itm\//.test(u) && !/nordt=/.test(u) ? u + (u.includes('?') ? '&' : '?') + 'nordt=true&orig_cvip=true' : u;
   function ebayMarket(a) {
     const auto = a.ebayAuto || {};
-    let all = (auto.sales || []).filter(s => s.currency !== 'USD' && s.price > 0).map(s => ({ ...s, title: String(s.title || '').replace(/\s*Opens in a new (window or tab|tab or window)\s*$/i, ''), t: Date.parse(s.soldDate) || null }));
+    let all = (auto.sales || []).filter(s => s.currency !== 'USD' && s.price > 0).map(s => ({ ...s, paid: s.price + (s.ship > 0 ? s.ship : 0), title: String(s.title || '').replace(/\s*Opens in a new (window or tab|tab or window)\s*$/i, ''), t: Date.parse(s.soldDate) || null }));
     // Sales you marked "Not this item" on the card are left out for good.
     const excluded = new Set(a.ebayExcluded || []);
     const removed = all.filter(s => excluded.has(saleKey(s))).length;
@@ -350,13 +350,16 @@ function countdownText(iso) {
     for (const w of [90, 180, 365]) { pool = sales.filter(s => s.t && s.t >= ref - w * DAY); days = w; if (pool.length >= 3) break; }
     if (pool.length < 3) { pool = sales; days = null; }
     const used = [...pool].sort((x, y) => (y.t || 0) - (x.t || 0)).slice(0, 10);
-    const byPrice = [...used].sort((x, y) => x.price - y.price);
+    const byPrice = [...used].sort((x, y) => x.paid - y.paid);
     const dropped = byPrice.length >= 5 ? [byPrice[0], byPrice[byPrice.length - 1]] : [];
     const kept = byPrice.length >= 5 ? byPrice.slice(1, -1) : byPrice;
-    const average = Math.round(kept.reduce((t, x) => t + x.price, 0) / kept.length);
+    const average = Math.round(kept.reduce((t, x) => t + x.paid, 0) / kept.length);
+    // Delivery: each sale counts what the buyer paid in all (price + delivery), like the auction's bid + postage.
+    const withShip = kept.filter(x => x.ship != null);
+    const shipAvg = withShip.length ? Math.round(withShip.reduce((t, x) => t + x.ship, 0) / withShip.length * 100) / 100 : null;
     const times = used.map(x => x.t).filter(Boolean);
     return { average, used, kept, dropped, days, otherCards: all.length - sales.length - otherGrade - otherKind - lots, otherGrade, otherKind, kind, lots, older: sales.length - pool.length, skipped: pool.length - used.length,
-      from: times.length ? Math.min(...times) : null, to: times.length ? Math.max(...times) : null, count: used.length, bestOffer, mons, removed };
+      from: times.length ? Math.min(...times) : null, to: times.length ? Math.max(...times) : null, count: used.length, bestOffer, mons, removed, shipKnown: withShip.length, shipAvg };
   }
   // A sale's id, to remember the ones you marked "Not this item": its eBay link, or its title, date and price.
   const saleKey = s => s.url ? String(s.url).replace(/[?#].*$/, '') : `${s.title}|${s.soldDate}|${s.price}`;
@@ -377,7 +380,7 @@ function countdownText(iso) {
     if (!m.days && m.count >= 3) cap('low', 'Fewer than 3 matching sales in the last year, so older sales were used.');
     else if (m.days > 90) cap('medium', `Not enough recent sales: they go back ${m.days} days.`);
     if (m.bestOffer) cap('medium', 'These sold by best offer, so eBay only shows asking prices.');
-    const lo = m.kept.length ? m.kept[0].price : 0, hi = m.kept.length ? m.kept[m.kept.length - 1].price : 0;
+    const lo = m.kept.length ? m.kept[0].paid : 0, hi = m.kept.length ? m.kept[m.kept.length - 1].paid : 0;
     if (lo > 0 && hi / lo > 2) cap('low', `Matched prices vary a lot (${money(lo)} to ${money(hi)}), so some may be a different item.`);
     else if (lo > 0 && hi / lo > 1.5) cap('medium', `Matched prices vary (${money(lo)} to ${money(hi)}).`);
     if (!a.cardNumber && !m.kind && !productKind(a.cardName)) cap('medium', 'No card number, so sales of other printings of this card may be mixed in.');
@@ -390,6 +393,17 @@ function countdownText(iso) {
   const CONF_LABEL = { high: 'High confidence', medium: 'Medium confidence', low: 'Low confidence' };
   const confChip = c => c ? `<span class="conf ${c.level}" title="${esc(c.reasons.join(' '))}">${CONF_LABEL[c.level]}</span>` : '';
   const shortDate = t => new Date(t).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
+  // Delivery costs show their cents ("$8.50", not "$8.5").
+  const cents = v => Number.isInteger(v) ? money(v) : '$' + Number(v).toFixed(2);
+  // How delivery went into the eBay average.
+  function shipNote(m) {
+    const n = m.kept.length;
+    if (!m.shipKnown) return `These sales were saved before the tracker read eBay delivery costs, so they count the sold price only. Open "eBay AU sold" again to include delivery.`;
+    const avg = m.shipAvg > 0 ? ` (delivery averaged ${cents(m.shipAvg)})` : ' (all free delivery)';
+    return m.shipKnown === n
+      ? `Each sale counts its price plus the delivery the buyer paid${avg}, so it compares fairly with this auction's bid plus postage.`
+      : `Each sale counts its price plus the delivery the buyer paid${avg}. ${n - m.shipKnown} of ${n} didn't show delivery, so they count the price only.`;
+  }
   function ebayExplain(a) {
     const m = ebayMarket(a);
     if (!m) return '';
@@ -405,14 +419,15 @@ function countdownText(iso) {
       m.otherCards ? `Left out ${m.otherCards} sale${m.otherCards === 1 ? '' : 's'} of other cards (not ${a.cardNumber ? esc(hashNo(a.cardNumber)) : esc(m.mons.map(x => x.replace(/(^|[\s-])([a-z])/g, (q, b, c) => b + c.toUpperCase())).join(' or '))}).` : '',
       m.older ? `Left out ${m.older} older sale${m.older === 1 ? '' : 's'}.` : '',
       m.skipped ? `Left out ${m.skipped} more from that period beyond the 10 most recent.` : '',
-      m.dropped.length ? `Dropped the highest (${money(m.dropped[1].price)}) and lowest (${money(m.dropped[0].price)}) so one odd sale doesn't skew it.` : '',
+      m.dropped.length ? `Dropped the highest (${money(m.dropped[1].paid)}) and lowest (${money(m.dropped[0].paid)}) so one odd sale doesn't skew it.` : '',
       m.bestOffer ? `All of these sold by best offer, so eBay shows only their asking prices and hides what was paid. The real value is likely a bit lower.` : '',
+      shipNote(m),
       `Average of the remaining ${m.kept.length}: ${money(m.average)}.`,
       q > 1 ? `This lot has ${q} items, so the market value is ${money(m.average)} × ${q} = ${money(m.average * q)}.` : '',
     ].filter(Boolean).join(' ');
-    const item = x => `<li${m.dropped.includes(x) ? ' class="dropped" title="Highest or lowest: left out of the average"' : ''}>${x.t ? shortDate(x.t) : '?'} · ${money(x.price)} · ${x.url ? `<a href="${safeHref(soldLink(x.url))}" target="_blank" rel="noopener">${esc(x.title || 'listing')}</a>` : esc(x.title || '')}${a.itemIndex == null ? ` <button type="button" class="not-this" data-act="exclude-sale" data-key="${esc(saleKey(x))}" title="Leave this sale out of the average">Not this item</button>` : ''}</li>`;
+    const item = x => `<li${m.dropped.includes(x) ? ' class="dropped" title="Highest or lowest: left out of the average"' : ''}>${x.t ? shortDate(x.t) : '?'} · ${money(x.price)}${x.ship > 0 ? ` + ${cents(x.ship)} delivery` : x.ship === 0 ? ' + free delivery' : ''} · ${x.url ? `<a href="${safeHref(soldLink(x.url))}" target="_blank" rel="noopener">${esc(x.title || 'listing')}</a>` : esc(x.title || '')}${a.itemIndex == null ? ` <button type="button" class="not-this" data-act="exclude-sale" data-key="${esc(saleKey(x))}" title="Leave this sale out of the average">Not this item</button>` : ''}</li>`;
     const removedNote = m.removed ? `<p class="hint">You left out ${m.removed} sale${m.removed === 1 ? '' : 's'} as not this item. <button type="button" class="not-this" data-act="restore-sales">Put back</button></p>` : '';
-    return `<span class="hint">eBay AU average <strong>${money(m.average)}</strong>${total} · ${m.count} sales, ${span}${m.bestOffer ? ' · best offers, asking prices only' : ''}</span>
+    return `<span class="hint">eBay AU average <strong>${money(m.average)}</strong>${total}${m.shipKnown ? ' incl. delivery' : ''} · ${m.count} sales, ${span}${m.bestOffer ? ' · best offers, asking prices only' : ''}</span>
       <details class="how matched"><summary>Matched sales (${m.used.length}): check they're the same item</summary><ol class="sales">${m.used.map(item).join('')}</ol>${removedNote}<p class="hint">${how}</p></details>`;
   }
   const endOf = a => a.extendedTo || a.endsAt;
@@ -423,16 +438,18 @@ function countdownText(iso) {
     if (bid == null) return { cls: 'none', text: 'No bids yet', ratio: null };
     const st = a.ebayAuto && a.ebayAuto.status;
     if (!market) return { cls: 'none', text: st === 'checking' ? 'Checking eBay…' : inExtension ? 'No market price yet' : 'Add a market value to compare', ratio: null };
-    const total = bid;
+    // What you'd actually pay: the bid plus the seller's postage (eBay sales count their delivery too).
+    const post = a.postage > 0 ? a.postage : 0;
+    const total = bid + post;
     const ratio = total / market;
     const pct = Math.round(Math.abs(1 - ratio) * 100);
     const gap = money(Math.abs(market - total));
     const conf = confidence(a);
     // Low confidence: the price may come from the wrong sales, so no green or red, and it says so.
-    if (conf && conf.level === 'low') return { cls: 'none', text: `Low confidence: ${gap} ${ratio < 1 ? 'under' : 'over'}`, ratio, total, conf };
-    if (ratio < 0.85) return { cls: 'good', text: `Under market by ${gap} (${pct}%)`, ratio, total, conf };
-    if (ratio <= 1.05) return { cls: 'warn', text: ratio < 1 ? `Near market: ${gap} under (${pct}%)` : `At market: ${gap} over (${pct}%)`, ratio, total, conf };
-    return { cls: 'bad', text: `Over market by ${gap} (${pct}%)`, ratio, total, conf };
+    if (conf && conf.level === 'low') return { cls: 'none', text: `Low confidence: ${gap} ${ratio < 1 ? 'under' : 'over'}`, ratio, total, post, conf };
+    if (ratio < 0.85) return { cls: 'good', text: `Under market by ${gap} (${pct}%)`, ratio, total, post, conf };
+    if (ratio <= 1.05) return { cls: 'warn', text: ratio < 1 ? `Near market: ${gap} under (${pct}%)` : `At market: ${gap} over (${pct}%)`, ratio, total, post, conf };
+    return { cls: 'bad', text: `Over market by ${gap} (${pct}%)`, ratio, total, post, conf };
   }
 
   // The number as sellers write it in eBay titles: "RC22" for lettered numbers, "113/114" otherwise.
@@ -931,6 +948,7 @@ auto.status === 'none' ? (inExtension && !extAtLeast(0, 37) ? `eBay changed its 
           ${a.example ? '<span class="example-tag">Example</span>' : ''}
           <span class="k">${a.currentBid == null && a.startBid != null ? 'Starting bid' : cd.ended ? 'Final bid' : 'Current bid'}</span>
           <span class="v">${money(a.currentBid ?? a.startBid ?? 0)}</span>
+          ${v.ratio == null ? '' : v.post ? `<span class="who post-total">+ ${money(v.post)} postage = <strong>${money(v.total)}</strong> to pay</span>` : a.postage === 0 ? '<span class="who post-total">Free postage</span>' : '<span class="who post-total">Postage not known, so not counted</span>'}
           ${mine(a) ? (cd.ended ? (a.reserve > 0 && a.currentBid < a.reserve ? '<span class="you-lead">You were top bidder, but the reserve wasn\'t met</span>' : '<span class="you-won">🏆 You won this auction</span>') : '<span class="you-lead">You\'re the top bidder</span>') : a.topBidder && myName && cd.ended ? `<span class="who">Won by ${esc(a.topBidder)}</span>` : ''}
           <span class="who">${a.lateComments ? `${a.lateComments} comment${a.lateComments === 1 ? '' : 's'} after the end not counted · ` : ''}${a.bidCount || 0} bid${a.bidCount === 1 ? '' : 's'}${a.brokenBids ? ` (${a.brokenBids} under the minimum step not counted)` : ''}${a.commentsRead != null ? ` · ${a.commentsRead}${a.commentTotal > a.commentsRead ? ` of ${a.commentTotal}` : ''} comment${(a.commentTotal || a.commentsRead) === 1 ? '' : 's'} read` : ''}${a.readStatus && a.readStatus.state === 'reading' && Date.now() - Date.parse(a.readStatus.at) < 90e3 ? ' · still reading the post…' : ''}${a.lastSeenAt ? ' · updated ' + esc(ago(a.lastSeenAt)) : ''}</span>
           <span class="pill ${v.cls}">${v.text}</span>
@@ -971,6 +989,7 @@ auto.status === 'none' ? (inExtension && !extAtLeast(0, 37) ? `eBay changed its 
             <label>Current bid $<input data-field="currentBid" inputmode="decimal" value="${esc(a.currentBid ?? '')}"></label>
             <label>Reserve $<input data-field="reserve" inputmode="decimal" value="${esc(a.reserve ?? '')}" placeholder="${a.hasReserve === false ? 'No reserve' : ''}"></label>
             <label>Ends<input data-field="ends" type="datetime-local" value="${isoToWall(a.endsAt, a.zone || 'QLD')}"></label>
+            <label>Postage $<input data-field="postage" inputmode="decimal" value="${esc(a.postage ?? '')}" placeholder="Unknown"></label>
             <label>Quantity in lot<input data-field="qty" inputmode="numeric" value="${a.qty > 1 ? esc(a.qty) : ''}" placeholder="1"></label>
             <label>Market value $<input data-field="marketValue" inputmode="decimal" value="${esc(a.ebaySold ?? '')}" placeholder="PriceCharting / eBay"></label>
             <label style="grid-column:1/-1">eBay search words<input data-field="ebayQuery" value="${esc(ebayQuery(a))}"></label>
@@ -1474,13 +1493,13 @@ auto.status === 'none' ? (inExtension && !extAtLeast(0, 37) ? `eBay changed its 
         const typedBid = numOrNull(card.querySelector('[data-field="currentBid"]').value);
         const val = f => card.querySelector(`[data-field="${f}"]`).value.trim();
         const patch = { currentBid: typedBid, manualBid: typedBid !== a.currentBid, cardName: val('cardName'), grade: val('grade'), cardNumber: val('cardNumber').toUpperCase().replace(/^#\s*/, ''), setName: val('setName'),
-          reserve: numOrNull(val('reserve')), zone: val('zone'), qty: numOrNull(val('qty')), ebaySold: numOrNull(val('marketValue')) };
+          reserve: numOrNull(val('reserve')), zone: val('zone'), qty: numOrNull(val('qty')), postage: numOrNull(val('postage')), ebaySold: numOrNull(val('marketValue')) };
         if (patch.reserve != null) patch.hasReserve = true;
         const ends = wallToIso(val('ends'), patch.zone);
         if (ends) { patch.endsAt = ends; patch.extendedTo = null; }
         // Remember what you changed so later updates from Facebook don't overwrite it.
         const edited = { ...(a.edited || {}) };
-        for (const f of ['cardName', 'grade', 'reserve', 'cardNumber', 'setName']) if (patch[f] !== a[f] && !(patch[f] === '' && a[f] == null)) edited[f] = true;
+        for (const f of ['cardName', 'grade', 'reserve', 'cardNumber', 'setName', 'postage']) if (patch[f] !== a[f] && !(patch[f] === '' && a[f] == null)) edited[f] = true;
         if (ends && ends !== a.endsAt) edited.endsAt = true;
         if (patch.qty !== (a.qty > 1 ? a.qty : null)) edited.qty = true;
         patch.edited = edited;
