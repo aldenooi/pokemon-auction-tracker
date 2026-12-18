@@ -35,6 +35,15 @@
     };
   }
 
+  // What the buyer paid for delivery on top of the price: "+AU $13.44 delivery", "+$5.00 postage", "Free delivery" (0).
+  // null when the listing doesn't say (e.g. local pickup only).
+  function shipping(text) {
+    const m = text.match(/\+\s*(?:AU|US|A|C)?\s*\$\s*([\d,]+(?:\.\d{1,2})?)\s*(?:delivery|postage|shipping)/i);
+    if (m) return parseFloat(m[1].replace(/,/g, ''));
+    if (/\bfree\s+(?:delivery|postage|shipping)\b/i.test(text)) return 0;
+    return null;
+  }
+
   // soldPage: the search was filtered to sold listings (LH_Sold=1), so a listing whose sold date can't be read
   // still counts when no listing on the page has a readable date (eBay keeps changing how it writes them).
   function parseSold(html, query, grade, opts = {}) {
@@ -63,6 +72,8 @@
       const linkM = chunk.match(/href="(https:\/\/www\.ebay\.com(?:\.au)?\/itm\/[^"?]+)/);
       const sale = { title, price, currency: /US\s*\$/.test(priceText) ? 'USD' : 'AUD', soldDate: dateM ? dateM[1] : '', url: linkM ? linkM[1] + '?nordt=true&orig_cvip=true' : '' };
       if (bestOffer) sale.bestOffer = true;
+      const ship = shipping(text);
+      if (ship != null) sale.ship = ship;
       // Only sold listings count: one without a "Sold <date>" mark is a live listing eBay mixed in.
       if (dateM) { diag.dated++; sales.push(sale); } else undated.push(sale);
     }
@@ -85,7 +96,7 @@
     return { count: recent.length, average, price: average, latest: recent[0].price, soldDate: recent[0].soldDate, title: recent[0].title, itemUrl: recent[0].url, currency: recent[0].currency, ...(real.length ? {} : { bestOffer: true }) };
   }
 
-  const api = { searchUrl, parseSold, summarise, matcher };
+  const api = { searchUrl, parseSold, summarise, matcher, shipping };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.EbaySold = api;
 })(typeof self !== 'undefined' ? self : globalThis);
