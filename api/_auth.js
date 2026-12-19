@@ -27,7 +27,7 @@ function signedIn(req) {
   return +body.split('.')[0] > Date.now();
 }
 const setCookie = (res, value, maxAge) => res.setHeader('Set-Cookie', `${COOKIE}=${value}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Strict`);
-// "Don't count my visits": a plain cookie (page scripts can read it, so site.js skips its pings too) that the
+// "Don't count my visits": a plain cookie (middleware.js reads it too, to skip the owner's page views) that the
 // owner's browsers get on admin sign-in. "1" = not counted, "0" = the owner switched it off on the admin page.
 // Browsers cap cookies at 400 days; the admin page renews it on every visit.
 const NOTRACK = 'bm_notrack';
