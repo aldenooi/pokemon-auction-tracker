@@ -1,14 +1,14 @@
 /* Public-website extras: visit counting, the donate button and contact links, driven by site-config.js.
    Privacy: the only counting is Vercel Web Analytics and the site's own anonymous page-view counter
-   (api/hit.js), both only on bidmon.vercel.app. Tracked auctions and settings never leave the browser.
+   (middleware.js, on the server), both only on bidmon.vercel.app. Tracked auctions and settings never leave the browser.
    If you add anything else that sends data, update privacy.html first. */
 (function () {
   const cfg = window.PAT_SITE || {};
   const onWeb = /^https?:$/.test(location.protocol);
 
-  // Visit counting, only on the Vercel site (not GitHub Pages or inside the extension):
-  // Vercel Web Analytics (no cookies), plus one anonymous ping to this site's own counter for the admin page.
-  // Skipped on the site owner's browsers: signing in to the admin page sets bm_notrack=1 (see api/_auth.js).
+  // Visit counting, only on the Vercel site (not GitHub Pages or inside the extension): Vercel Web Analytics (no cookies).
+  // The site's own counter for the admin page runs on the server as each page is served (middleware.js), so ad
+  // blockers can't stop it. Skipped on the site owner's browsers: admin sign-in sets bm_notrack=1 (see api/_auth.js).
   const owner = /(?:^|;\s*)bm_notrack=1(?:;|$)/.test(document.cookie || '');
   if (onWeb && !owner && location.hostname === 'bidmon.vercel.app' && !/\/admin(\.html)?$/.test(location.pathname)) {
     window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
@@ -16,7 +16,6 @@
     va.defer = true;
     va.src = '/_vercel/insights/script.js';
     document.head.appendChild(va);
-    try { navigator.sendBeacon('/api/hit?p=' + encodeURIComponent(location.pathname)); } catch {}
   }
 
   const donateUrl = /^https:\/\//.test(cfg.donateUrl || '') ? cfg.donateUrl : '';
